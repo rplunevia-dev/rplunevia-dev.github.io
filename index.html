@@ -1,0 +1,2216 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LUNÉVIA RP — Tableau de bord du développement</title>
+<meta name="theme-color" content="#0A0A0D">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%238B5CF6' d='M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --bg:#0A0A0D;--bg2:#0E0E13;--panel:#121219;--panel2:#171721;--panel3:#1E1E2B;
+  --line:rgba(255,255,255,.07);--line2:rgba(167,139,250,.22);
+  --text:#EEEAF8;--muted:#8F8BA6;--dim:#5F5C75;
+  --v:#8B5CF6;--v2:#A78BFA;--v3:#C4B5FD;--vd:#6D28D9;
+  --grad:linear-gradient(135deg,#6D28D9 0%,#8B5CF6 45%,#A78BFA 100%);
+  --ok:#34D399;--warn:#F59E0B;--bad:#F43F5E;--info:#60A5FA;--pink:#EC4899;
+  --r:16px;--rs:10px;--side:268px;
+  --shadow:0 12px 40px -12px rgba(0,0,0,.7);
+  --glow:0 0 0 1px rgba(139,92,246,.4),0 8px 30px -6px rgba(139,92,246,.5);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(900px 520px at 88% -12%,rgba(139,92,246,.16),transparent 60%),radial-gradient(700px 420px at -10% 110%,rgba(109,40,217,.12),transparent 60%)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+a{color:var(--v2)}
+[hidden]{display:none!important}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#26243a;border-radius:10px;border:2px solid var(--bg)}::-webkit-scrollbar-track{background:transparent}
+::selection{background:rgba(139,92,246,.4)}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(52,211,153,.6)}50%{box-shadow:0 0 0 5px rgba(52,211,153,0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- Form controls ---------- */
+.input,.select,.textarea{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:var(--rs);padding:10px 12px;outline:none;transition:border-color .2s,box-shadow .2s}
+.input:focus,.select:focus,.textarea:focus{border-color:var(--v);box-shadow:0 0 0 3px rgba(139,92,246,.18)}
+.textarea{resize:vertical;min-height:90px}
+.select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238F8BA6' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:30px}
+.select option{background:#15151d}
+input[type=date]{color-scheme:dark}
+label.lbl{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;border-radius:var(--rs);font-weight:600;font-size:13.5px;transition:transform .15s,box-shadow .2s,background .2s,border-color .2s;white-space:nowrap;border:1px solid transparent}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--grad);color:#fff;box-shadow:0 6px 20px -6px rgba(139,92,246,.7)}
+.btn-primary:hover{box-shadow:var(--glow)}
+.btn-ghost{background:var(--panel2);border-color:var(--line);color:var(--text)}
+.btn-ghost:hover{border-color:var(--line2);background:var(--panel3)}
+.btn-danger{background:rgba(244,63,94,.12);color:#fda4af;border-color:rgba(244,63,94,.25)}
+.btn-danger:hover{background:rgba(244,63,94,.2)}
+.btn-sm{padding:7px 12px;font-size:12.5px}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.icon-btn{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;color:var(--muted);transition:.2s}
+.icon-btn:hover{background:var(--panel3);color:var(--text)}
+.icon-btn.danger:hover{color:var(--bad);background:rgba(244,63,94,.1)}
+.icon-btn svg.i{width:16px;height:16px}
+
+/* ---------- Layout ---------- */
+#app{position:relative;z-index:1;min-height:100vh}
+.sidebar{position:fixed;inset:0 auto 0 0;width:var(--side);background:rgba(12,12,17,.94);backdrop-filter:blur(16px);border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:50;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.brand{display:flex;align-items:center;gap:12px;padding:22px 20px 18px}
+.logo{width:42px;height:42px;border-radius:13px;background:var(--grad);display:grid;place-items:center;box-shadow:0 0 24px -4px rgba(139,92,246,.8),inset 0 1px 0 rgba(255,255,255,.25);flex:none}
+.logo svg{width:22px;height:22px;fill:#fff;stroke:none}
+.brand-name{font-weight:800;letter-spacing:.08em;font-size:15px}
+.brand-name span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand-sub{font-size:11.5px;color:var(--muted)}
+.nav{flex:1;overflow-y:auto;padding:6px 12px 12px}
+.nav-sec{font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);padding:14px 10px 6px}
+.nav-item{width:100%;display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:10px;color:var(--muted);font-weight:500;transition:.18s;position:relative;text-align:left}
+.nav-item:hover{background:var(--panel2);color:var(--text)}
+.nav-item.active{background:linear-gradient(90deg,rgba(139,92,246,.2),rgba(139,92,246,.04));color:#fff}
+.nav-item.active::before{content:"";position:absolute;left:-12px;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--v);box-shadow:0 0 12px var(--v)}
+.nav-item.active svg.i{color:var(--v2)}
+.nav-item .cnt{margin-left:auto;font-size:11px;font-weight:600;background:var(--panel3);color:var(--muted);padding:1px 8px;border-radius:20px}
+.nav-item.active .cnt{background:rgba(139,92,246,.3);color:#fff}
+.nav-item .cnt.zero{background:rgba(52,211,153,.14);color:var(--ok)}
+.side-foot{border-top:1px solid var(--line);padding:14px;display:flex;align-items:center;gap:10px}
+.side-foot .who{flex:1;min-width:0}
+.side-foot .who b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-foot .who small{color:var(--muted);font-size:11.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.main{margin-left:var(--side);min-width:0;display:flex;flex-direction:column;min-height:100vh}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:14px 28px;background:rgba(10,10,13,.78);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.menu-btn{display:none}
+.page-title{font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.search{position:relative;flex:1;max-width:420px;margin-left:auto}
+.search svg.i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--dim);width:16px;height:16px}
+.search .input{padding-left:36px;background:var(--panel);border-radius:12px}
+.kbd{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+.sync{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;padding:7px 12px;border-radius:20px;background:var(--panel);border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.sync .dot{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.sync.live .dot{background:var(--ok);animation:pulse 2s infinite}.sync.live{color:#a7f3d0}
+.sync.saving .dot{background:var(--v2)}.sync.saving{color:var(--v3)}
+.sync.error .dot{background:var(--bad)}.sync.error{color:#fda4af}
+.sync.local .dot{background:var(--warn)}.sync.local{color:#fcd34d}
+.banner{margin:16px 28px 0;padding:12px 16px;border-radius:12px;border:1px solid rgba(245,158,11,.3);background:rgba(245,158,11,.08);color:#fde68a;display:flex;gap:10px;align-items:flex-start;font-size:13px}
+.banner svg.i{color:var(--warn);margin-top:1px}
+.banner.err{border-color:rgba(244,63,94,.3);background:rgba(244,63,94,.08);color:#fecdd3}
+.banner.err svg.i{color:var(--bad)}
+.banner .btn{margin-left:auto}
+.view{padding:26px 28px 60px;max-width:1440px;width:100%;margin:0 auto;animation:fade .35s ease}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(2px);z-index:45;opacity:0;pointer-events:none;transition:.25s}
+.overlay.show{opacity:1;pointer-events:auto}
+
+/* ---------- Cards ---------- */
+.card{background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,0)) ,var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px;position:relative}
+.card h3{font-size:14.5px;font-weight:700;display:flex;align-items:center;gap:9px;margin-bottom:14px}
+.card h3 svg.i{color:var(--v2)}
+.card h3 .sub{margin-left:auto;font-size:12px;color:var(--muted);font-weight:500}
+.grid{display:grid;gap:18px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mt{margin-top:18px}
+.muted{color:var(--muted)}
+.empty{padding:28px 10px;text-align:center;color:var(--dim);font-size:13px}
+
+.hero{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center;padding:28px;overflow:hidden;border-color:var(--line2)}
+.hero::after{content:"";position:absolute;right:-120px;top:-120px;width:380px;height:380px;border-radius:50%;background:radial-gradient(circle,rgba(139,92,246,.28),transparent 65%);pointer-events:none}
+.hero-top{display:flex;align-items:center;gap:16px}
+.hero .logo{width:60px;height:60px;border-radius:18px}
+.hero .logo svg{width:30px;height:30px}
+.hero h1{font-size:30px;font-weight:800;letter-spacing:.06em;line-height:1.1}
+.hero h1 span{background:linear-gradient(90deg,#fff,var(--v3));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--muted);margin-top:4px}
+.hero-bar{margin-top:22px;max-width:620px}
+.hero-bar .row{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-bottom:8px}
+.hero-bar .row b{color:var(--text)}
+.ring{position:relative;width:150px;height:150px;z-index:1}
+.ring svg{transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:12}
+.ring .bg{stroke:rgba(255,255,255,.06)}
+.ring .fg{stroke-linecap:round;transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 0 8px rgba(139,92,246,.6))}
+.ring .lbl{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.ring .lbl b{font-size:32px;font-weight:800;display:block;line-height:1}
+.ring .lbl small{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+
+.bar{height:8px;border-radius:10px;background:rgba(255,255,255,.06);overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:10px;background:var(--grad);box-shadow:0 0 12px rgba(139,92,246,.6);transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.bar.sm{height:6px}
+.bar.full>i{background:linear-gradient(90deg,#10B981,#34D399);box-shadow:0 0 12px rgba(52,211,153,.5)}
+
+.stat{display:flex;align-items:center;gap:14px;padding:18px;transition:transform .2s,border-color .2s;cursor:pointer}
+.stat:hover{transform:translateY(-2px);border-color:var(--line2)}
+.stat .ico{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;flex:none}
+.stat .ico svg.i{width:22px;height:22px}
+.stat b{font-size:26px;font-weight:800;line-height:1.1;display:block}
+.stat small{color:var(--muted);font-size:12.5px}
+.c-ok{background:rgba(52,211,153,.12);color:var(--ok)}
+.c-v{background:rgba(139,92,246,.15);color:var(--v2)}
+.c-info{background:rgba(96,165,250,.12);color:var(--info)}
+.c-bad{background:rgba(244,63,94,.12);color:var(--bad)}
+.c-warn{background:rgba(245,158,11,.12);color:var(--warn)}
+
+.cat-card{padding:16px;cursor:pointer;transition:transform .2s,border-color .2s,box-shadow .2s}
+.cat-card:hover{transform:translateY(-2px);border-color:var(--line2);box-shadow:0 10px 30px -14px rgba(139,92,246,.6)}
+.cat-card .top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.cat-card .ci{width:34px;height:34px;border-radius:10px;background:rgba(139,92,246,.13);color:var(--v2);display:grid;place-items:center;flex:none}
+.cat-card .ci svg.i{width:17px;height:17px}
+.cat-card .nm{font-weight:600;font-size:13.5px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cat-card .pc{font-weight:700;font-size:13px;color:var(--v3)}
+.cat-card .ft{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:8px}
+
+.feed{display:flex;flex-direction:column}
+.feed-item{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.feed-item:last-child{border-bottom:0}
+.feed-item .txt{flex:1;min-width:0;font-size:13px}
+.feed-item .txt .t{color:var(--v3);cursor:pointer}
+.feed-item .txt .t:hover{text-decoration:underline}
+.feed-item .tm{font-size:11.5px;color:var(--dim);white-space:nowrap}
+.feed-ico{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none}
+.feed-ico svg.i{width:15px;height:15px}
+
+.av{width:28px;height:28px;border-radius:50%;display:inline-grid;place-items:center;font-size:11px;font-weight:700;color:#fff;flex:none;border:2px solid var(--panel)}
+.av.f1{background:linear-gradient(135deg,#7C3AED,#A78BFA)}
+.av.f2{background:linear-gradient(135deg,#DB2777,#F472B6)}
+.av.none{background:transparent;border:1.5px dashed var(--dim);color:var(--dim)}
+.av.lg{width:52px;height:52px;font-size:18px}
+button.av{cursor:pointer;transition:transform .15s}
+button.av:hover{transform:scale(1.1)}
+
+/* ---------- Page header & filters ---------- */
+.ph{display:flex;align-items:flex-start;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.ph .pi{width:52px;height:52px;border-radius:15px;background:var(--grad);display:grid;place-items:center;color:#fff;box-shadow:0 0 26px -6px rgba(139,92,246,.8);flex:none}
+.ph .pi svg.i{width:24px;height:24px}
+.ph h2{font-size:24px;font-weight:800;letter-spacing:-.01em}
+.ph p{color:var(--muted);font-size:13px;margin-top:2px}
+.ph .info{flex:1;min-width:220px}
+.ph .info .bar{max-width:380px;margin-top:10px}
+.ph .acts{display:flex;gap:8px;flex-wrap:wrap}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.filters .select{width:auto;min-width:140px;padding-top:8px;padding-bottom:8px;font-size:13px}
+.seg{display:inline-flex;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{padding:6px 12px;border-radius:8px;font-size:12.5px;font-weight:600;color:var(--muted);transition:.2s}
+.seg button.on{background:var(--grad);color:#fff}
+.filters .res{margin-left:auto;font-size:12.5px;color:var(--muted)}
+
+/* ---------- Groups & tasks ---------- */
+.groups{display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(420px,1fr))}
+.groups.single{grid-template-columns:1fr}
+.group-head{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.group-badge{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:14px;color:#fff;background:linear-gradient(135deg,#312E81,#6D28D9);border:1px solid var(--line2);flex:none;letter-spacing:.02em}
+.group-head h4{font-size:15.5px;font-weight:800;letter-spacing:.05em}
+.group-head small{color:var(--muted);font-size:12px}
+.group-head .pc{margin-left:auto;font-weight:800;font-size:18px;color:var(--v3)}
+.group-card .bar{margin:12px 0 10px}
+.tasks{display:flex;flex-direction:column;gap:2px}
+.task{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;gap:12px;align-items:center;padding:10px 10px;border-radius:12px;transition:background .15s;position:relative}
+.task:hover{background:var(--panel2)}
+.task .check{width:22px;height:22px;border-radius:7px;border:2px solid #3a3752;display:grid;place-items:center;transition:.2s;color:transparent}
+.task .check:hover{border-color:var(--v)}
+.task .check svg.i{width:14px;height:14px;stroke-width:3}
+.task .check.on{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 0 12px rgba(139,92,246,.6)}
+.task-main{cursor:pointer;min-width:0}
+.task-title{font-weight:500;font-size:13.5px;overflow-wrap:anywhere}
+.task.is-done .task-title{color:var(--dim);text-decoration:line-through;text-decoration-color:rgba(167,139,250,.5)}
+.task-meta{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:3px;font-size:11.5px;color:var(--muted)}
+.task-meta span{display:inline-flex;align-items:center;gap:4px}
+.task-meta svg.i{width:12px;height:12px}
+.tag{background:var(--panel3);padding:1px 8px;border-radius:6px;color:var(--v3)}
+.prio.p-low{color:#94A3B8}.prio.p-normal{color:var(--v2)}.prio.p-high{color:var(--warn)}.prio.p-urgent{color:var(--bad);font-weight:700}
+.due.late{color:var(--bad);font-weight:600}
+.done-by{color:var(--ok)!important}
+.status-select{appearance:none;border:1px solid transparent;border-radius:20px;padding:4px 12px;font-size:11.5px;font-weight:600;cursor:pointer;outline:none;text-align:center}
+.status-select option{background:#15151d;color:var(--text)}
+.s-todo{background:rgba(148,163,184,.12);color:#CBD5E1}
+.s-doing{background:rgba(96,165,250,.14);color:#93C5FD}
+.s-waiting{background:rgba(245,158,11,.14);color:#FCD34D}
+.s-done{background:rgba(52,211,153,.14);color:#6EE7B7}
+.row-actions{display:flex;gap:2px;opacity:0;transition:opacity .15s}
+.task:hover .row-actions{opacity:1}
+.task.prio-urgent:not(.is-done)::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--bad);box-shadow:0 0 10px var(--bad)}
+.add-row{display:flex;align-items:center;gap:8px;padding:10px;border-radius:12px;color:var(--dim);font-size:13px;width:100%;margin-top:4px;border:1px dashed transparent;transition:.2s}
+.add-row:hover{color:var(--v2);border-color:var(--line2);background:rgba(139,92,246,.05)}
+.add-row svg.i{width:16px;height:16px}
+.cat-sep{display:flex;align-items:center;gap:10px;margin:22px 0 8px;font-weight:700;font-size:13px;color:var(--v3);cursor:pointer}
+.cat-sep:first-child{margin-top:0}
+.cat-sep svg.i{width:16px;height:16px}
+.cat-sep::after{content:"";flex:1;height:1px;background:var(--line)}
+
+/* ---------- Founders ---------- */
+.founder-card .fh{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.founder-card .fh h3{margin:0;font-size:18px}
+.mini-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.mini-stats div{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.mini-stats b{font-size:22px;font-weight:800;display:block}
+.mini-stats small{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.sub-h{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:16px 0 6px}
+
+/* ---------- Settings ---------- */
+.set-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.field{margin-bottom:14px}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hint{font-size:12px;color:var(--muted);margin-top:6px}
+.code{width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;background:#08080B;border:1px solid var(--line);border-radius:12px;padding:14px;color:#D8D2F0;min-height:260px;resize:vertical;white-space:pre}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap}
+.kv{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.kv:last-child{border:0}
+.kv span{color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600}
+
+/* ---------- Modal ---------- */
+.modal-wrap{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(4,4,8,.7);backdrop-filter:blur(6px);animation:fade .2s}
+.modal{width:100%;max-width:720px;max-height:calc(100vh - 40px);overflow:auto;background:var(--panel);border:1px solid var(--line2);border-radius:20px;box-shadow:var(--shadow),0 0 60px -20px rgba(139,92,246,.5);animation:pop .25s cubic-bezier(.2,.8,.2,1)}
+.modal.sm{max-width:440px}
+.modal-h{display:flex;align-items:center;gap:10px;padding:18px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:2}
+.modal-h h3{font-size:16px;font-weight:700;flex:1}
+.modal-b{padding:20px 22px}
+.modal-f{display:flex;gap:8px;padding:14px 22px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--panel)}
+.modal-f .sp{flex:1}
+.title-input{font-size:18px;font-weight:700;background:transparent;border:1px solid transparent;padding:8px 10px;margin:-8px -10px 10px;width:calc(100% + 20px)}
+.title-input:hover{border-color:var(--line)}
+.meta-line{font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 16px;margin:6px 0 4px}
+.comments{margin-top:22px;border-top:1px solid var(--line);padding-top:18px}
+.comment{display:flex;gap:10px;padding:10px 0}
+.comment .cb{flex:1;min-width:0;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.comment .ch{display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:3px}
+.comment .ch b{font-size:12.5px}
+.comment .ch .tm{color:var(--dim)}
+.comment .ch .icon-btn{margin-left:auto;width:26px;height:26px}
+.comment p{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.comment-new{display:flex;gap:10px;margin-top:10px;align-items:flex-end}
+.comment-new .textarea{min-height:46px}
+
+/* ---------- Gate (login / setup) ---------- */
+.gate{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto}
+.gate-card{width:100%;max-width:480px;background:rgba(18,18,25,.9);backdrop-filter:blur(20px);border:1px solid var(--line2);border-radius:24px;padding:34px;box-shadow:var(--shadow),0 0 80px -20px rgba(139,92,246,.55);animation:pop .4s cubic-bezier(.2,.8,.2,1);margin:auto}
+.gate-card .logo{width:64px;height:64px;border-radius:20px;margin:0 auto 16px}
+.gate-card .logo svg{width:32px;height:32px}
+.gate-card h1{text-align:center;font-size:26px;font-weight:800;letter-spacing:.1em}
+.gate-card h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gate-card .lead{text-align:center;color:var(--muted);font-size:13.5px;margin:6px 0 24px}
+.gate-card .btn{width:100%}
+.gate-msg{font-size:13px;padding:12px 14px;border-radius:12px;margin-bottom:16px;background:rgba(139,92,246,.08);border:1px solid var(--line2);color:var(--v3)}
+.gate-msg.err{background:rgba(244,63,94,.08);border-color:rgba(244,63,94,.3);color:#fecdd3}
+.gate-msg.warn{background:rgba(245,158,11,.08);border-color:rgba(245,158,11,.3);color:#fde68a}
+.gate-msg ol{margin:8px 0 0 18px}
+.or{display:flex;align-items:center;gap:10px;color:var(--dim);font-size:12px;margin:16px 0}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.linkbtn{color:var(--v2);font-size:13px;font-weight:600;text-align:center;display:block;width:100%;margin-top:14px}
+.linkbtn:hover{text-decoration:underline}
+.spinner{width:34px;height:34px;border-radius:50%;border:3px solid rgba(139,92,246,.2);border-top-color:var(--v);animation:spin .8s linear infinite;margin:10px auto}
+
+/* ---------- Toasts ---------- */
+#toasts{position:fixed;right:20px;bottom:20px;z-index:200;display:flex;flex-direction:column;gap:8px;max-width:min(380px,calc(100vw - 40px))}
+.toast{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--panel2);border:1px solid var(--line2);box-shadow:var(--shadow);font-size:13px;animation:pop .25s}
+.toast svg.i{color:var(--v2);margin-top:1px}
+.toast.ok svg.i{color:var(--ok)}
+.toast.err{border-color:rgba(244,63,94,.35)}.toast.err svg.i{color:var(--bad)}
+
+#print{display:none}
+
+/* ---------- Responsive ---------- */
+@media (max-width:1200px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:960px){
+  .sidebar{transform:translateX(-100%);box-shadow:none}
+  .sidebar.open{transform:none;box-shadow:20px 0 60px rgba(0,0,0,.6)}
+  .main{margin-left:0}
+  .menu-btn{display:inline-flex}
+  .set-grid,.g2{grid-template-columns:1fr}
+  .groups{grid-template-columns:1fr}
+  .topbar{padding:12px 16px;flex-wrap:wrap}
+  .search{order:5;max-width:none;flex-basis:100%;margin-left:0}
+  .kbd{display:none}
+  .view{padding:18px 16px 60px}
+  .banner{margin:12px 16px 0}
+  .hero{grid-template-columns:1fr;justify-items:start}
+  .hero .ring{justify-self:center}
+}
+@media (max-width:640px){
+  .g4,.g3{grid-template-columns:1fr 1fr}
+  .stat{flex-direction:column;align-items:flex-start;gap:10px;padding:14px}
+  .stat b{font-size:22px}
+  .hero{padding:20px}
+  .hero h1{font-size:22px}
+  .hero .logo{width:48px;height:48px}
+  .task{grid-template-columns:auto minmax(0,1fr) auto;gap:10px}
+  .task .status-select{grid-column:2;justify-self:start;margin-top:-4px}
+  .task .av,.task button.av{grid-row:1;grid-column:3}
+  .row-actions{display:none}
+  .filters .select{flex:1 1 calc(50% - 10px);min-width:0}
+  .filters .res{margin-left:0;width:100%}
+  .field-row{grid-template-columns:1fr}
+  .modal-wrap{padding:0;align-items:flex-end}
+  .modal{border-radius:20px 20px 0 0;max-height:94vh}
+  .sync .lbl{display:none}
+  .page-title{font-size:15px}
+  .gate-card{padding:24px}
+  .mini-stats b{font-size:18px}
+  .banner{flex-wrap:wrap;font-size:12.5px}
+  .banner>div{flex:1 1 0;min-width:0}
+  .banner .btn{margin-left:0;width:100%}
+}
+
+/* ---------- Print / PDF ---------- */
+@media print{
+  @page{margin:14mm}
+  body{background:#fff!important;color:#111!important}
+  body::before{display:none}
+  body>*:not(#print){display:none!important}
+  #print{display:block!important;font-family:Inter,Arial,sans-serif;color:#111;font-size:11px}
+  #print h1{font-size:22px;letter-spacing:.08em;color:#4C1D95}
+  #print h2{font-size:14px;margin:18px 0 6px;color:#4C1D95;border-bottom:2px solid #8B5CF6;padding-bottom:4px;page-break-after:avoid}
+  #print h3{font-size:12px;margin:10px 0 4px;color:#333}
+  #print table{width:100%;border-collapse:collapse;margin-bottom:6px;page-break-inside:auto}
+  #print tr{page-break-inside:avoid}
+  #print th,#print td{border:1px solid #ddd;padding:4px 6px;text-align:left;vertical-align:top}
+  #print th{background:#F3EEFF;font-size:10px;text-transform:uppercase}
+  #print .sum{display:flex;gap:18px;margin:10px 0 4px;flex-wrap:wrap}
+  #print .sum div{border:1px solid #ddd;border-radius:6px;padding:6px 10px}
+  #print .done{color:#888;text-decoration:line-through}
+}
+
+/* ---------- v2 : équipe, rôles, codes ---------- */
+.av.c0{background:linear-gradient(135deg,#7C3AED,#A78BFA)}
+.av.c1{background:linear-gradient(135deg,#DB2777,#F472B6)}
+.av.c2{background:linear-gradient(135deg,#0891B2,#22D3EE)}
+.av.c3{background:linear-gradient(135deg,#D97706,#FBBF24)}
+.av.c4{background:linear-gradient(135deg,#059669,#34D399)}
+.av.c5{background:linear-gradient(135deg,#4F46E5,#818CF8)}
+.av.off{filter:grayscale(1);opacity:.55}
+span.av.ro{cursor:default}
+.tabs{display:flex;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:18px;gap:4px}
+.tabs button{flex:1;padding:9px 6px;border-radius:9px;font-weight:600;font-size:13px;color:var(--muted);transition:.2s}
+.tabs button.on{background:var(--grad);color:#fff;box-shadow:0 4px 14px -4px rgba(139,92,246,.7)}
+.pop{position:absolute;z-index:150;width:240px;max-height:320px;overflow:auto;background:var(--panel2);border:1px solid var(--line2);border-radius:12px;padding:6px;box-shadow:var(--shadow);animation:pop .15s}
+.pop .ph2{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);padding:6px 10px 4px}
+.pop button{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;border-radius:8px;font-size:13px;text-align:left}
+.pop button:hover{background:var(--panel3)}
+.pop button.sel{color:var(--v3);background:rgba(139,92,246,.12)}
+.pop .av{width:24px;height:24px;font-size:10px}
+.role{display:inline-flex;align-items:center;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.02em}
+.role.admin{background:rgba(139,92,246,.18);color:var(--v3)}
+.role.staff{background:rgba(96,165,250,.14);color:#93C5FD}
+.role.viewer{background:rgba(148,163,184,.14);color:#CBD5E1}
+.urow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:12px 6px;border-bottom:1px solid var(--line)}
+.urow:last-child{border-bottom:0}
+.urow .nm{font-weight:600;font-size:13.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.urow .sub{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.urow .acts{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.urow .select{width:auto;padding:6px 28px 6px 10px;font-size:12.5px}
+.urow.inactive{opacity:.6}
+.code-chip{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;letter-spacing:.05em;background:#08080B;border:1px solid var(--line2);padding:3px 9px;border-radius:8px;color:var(--v3);font-size:12.5px;white-space:nowrap}
+.big-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:24px;font-weight:800;letter-spacing:.08em;text-align:center;padding:18px 10px;border-radius:14px;background:#08080B;border:1px dashed var(--v);color:#fff;margin:12px 0;user-select:all;overflow-wrap:anywhere}
+.steps{display:grid;gap:12px}
+.step{display:flex;gap:12px;align-items:flex-start;font-size:13px;color:var(--muted)}
+.step b{color:var(--text)}
+.step .n{width:26px;height:26px;border-radius:50%;background:var(--grad);color:#fff;display:grid;place-items:center;font-weight:800;font-size:12px;flex:none}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600}
+.st::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.st.on{color:var(--ok)}.st.off{color:var(--bad)}.st.used{color:var(--dim)}.st.exp{color:var(--warn)}
+.readonly-note{font-size:12.5px;padding:10px 12px;border-radius:10px;background:rgba(148,163,184,.08);border:1px solid var(--line);color:var(--muted);margin-bottom:14px;display:flex;gap:8px;align-items:center}
+.task .check[disabled]{opacity:.5;cursor:default}
+.status-select[disabled]{cursor:default;opacity:.85}
+.gate-msg.ok{background:rgba(52,211,153,.08);border-color:rgba(52,211,153,.3);color:#a7f3d0}
+@media (max-width:640px){
+  .urow{grid-template-columns:auto minmax(0,1fr)}
+  .urow .acts{grid-column:1 / -1;justify-content:flex-start}
+  .urow>.st{grid-column:2}
+  .big-code{font-size:19px}
+}
+</style>
+</head>
+<body>
+
+<div id="app" hidden>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></div>
+      <div><div class="brand-name">LUNÉVIA <span>RP</span></div><div class="brand-sub">Gestion du développement</div></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot" id="sideFoot"></div>
+  </aside>
+  <div class="overlay" id="overlay" data-act="close-menu"></div>
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" data-act="open-menu" aria-label="Menu"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+      <div class="page-title" id="pageTitle">Dashboard</div>
+      <div class="search">
+        <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input class="input" id="searchInput" type="search" placeholder="Rechercher une tâche…" autocomplete="off">
+        <span class="kbd">Ctrl K</span>
+      </div>
+      <div class="sync" id="sync"><span class="dot"></span><span class="lbl">…</span></div>
+      <button class="btn btn-primary btn-sm" data-act="new" id="topNew"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Nouvelle tâche</span></button>
+    </header>
+    <div id="banner"></div>
+    <section class="view" id="view"></section>
+  </div>
+</div>
+
+<div id="gate" class="gate" hidden></div>
+<div id="modalRoot"></div>
+<div id="toasts"></div>
+<div id="print"></div>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+
+<script>
+/* =====================================================================
+   LUNÉVIA RP — Tableau de bord de développement (v2 : équipe & codes)
+   Fichier unique : HTML + CSS + JS. Synchronisation via Supabase.
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   CONFIGURATION OPTIONNELLE (recommandé une fois Supabase prêt)
+   Mettez ici l'URL et la clé PUBLIQUE (anon / publishable) pour que
+   personne n'ait rien à configurer. NE METTEZ JAMAIS la clé service_role
+   ou une clé sb_secret_ ici : ce fichier est public.
+   --------------------------------------------------------------------- */
+const DEFAULT_SUPABASE_URL = 'https://shzbawceovxaimlgvqkx.supabase.co';
+const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_DtrknctK0WaKBy-SilAwYA_ttiwCaNs';
+
+/* ---------- Constantes ---------- */
+const LS = { cfg:'lunevia_cfg', mode:'lunevia_mode', data:'lunevia_local_data', me:'lunevia_local_me', pending:'lunevia_pending_invite' };
+const STATUS = { todo:'À faire', doing:'En cours', waiting:'En attente', done:'Terminé' };
+const PRIO = { low:'Faible', normal:'Normale', high:'Élevée', urgent:'Urgente' };
+const PRIO_RANK = { urgent:0, high:1, normal:2, low:3 };
+const ROLE = { admin:'Administrateur', staff:'Staff', viewer:'Lecture seule' };
+const ROLE_DESC = {
+  admin:'Gère tout : tâches, membres, rôles, codes d’invitation, imports',
+  staff:'Crée, modifie, coche et commente les tâches (ne peut pas supprimer)',
+  viewer:'Voit le tableau de bord et peut seulement commenter'
+};
+const ROLE_RANK = { admin:0, staff:1, viewer:2 };
+
+const ICONS = {
+  dashboard:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+  list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  legal:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M8 10h.01M16 10h.01M12 10h.01M8 14h.01M16 14h.01M12 14h.01"/>',
+  illegal:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M22 12h-4M6 12H2M12 6V2M12 22v-4"/>',
+  gangs:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  orgs:'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
+  mafias:'<path d="M6 3h12l4 6-10 13L2 9z"/><path d="M11 3 8 9l4 13 4-13-3-6M2 9h20"/>',
+  famille:'<path d="M2 20h20M4 17 2 7l5 4 5-7 5 7 5-4-2 10z"/>',
+  staff:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+  mapping:'<path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4-7 4z"/><path d="M8 2v16M16 6v16"/>',
+  scripts:'<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>',
+  design:'<circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2a10 10 0 0 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.3c2.9 0 4.7-2.3 4.7-5.1C22 5.6 17.5 2 12 2z"/>',
+  communication:'<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+  tests:'<path d="M9 3h6M10 3v6L4.3 19.5A1 1 0 0 0 5.2 21h13.6a1 1 0 0 0 .9-1.5L14 9V3"/><path d="M7 15h10"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  team:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>',
+  checkCircle:'<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4 12 14.01l-3-3"/>',
+  trash:'<path d="M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
+  edit:'<path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+  upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
+  file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+  x:'<path d="M18 6 6 18M6 6l12 12"/>',
+  clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  flag:'<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"/>',
+  msg:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  calendar:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  alert:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3zM12 9v4M12 17h.01"/>',
+  activity:'<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+  zap:'<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
+  key:'<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/>',
+  database:'<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>',
+  copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  refresh:'<path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16"/>',
+  move:'<path d="M5 12h14M12 5l7 7-7 7"/>',
+  user:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  userPlus:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
+  userX:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 8 5 5M22 8l-5 5"/>',
+  info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+  lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  unlock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
+  eye:'<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>'
+};
+const ic = (n, cls='') => `<svg class="i ${cls}" viewBox="0 0 24 24">${ICONS[n]||''}</svg>`;
+const MOON = '<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+
+const CATEGORIES = [
+  { id:'legal',   nav:'Partie légale',   name:'Partie légale',               emoji:'🏙️', icon:'legal' },
+  { id:'illegal', nav:'Partie illégale', name:'Partie illégale',             emoji:'🔫', icon:'illegal' },
+  { id:'gangs',   nav:'Gangs',           name:'Gangs',                       emoji:'👥', icon:'gangs',   groups:['NINE BLOODS','WESTSIDE','VANTOR'] },
+  { id:'orgs',    nav:'Organisations',   name:'Organisations',               emoji:'🏢', icon:'orgs',    groups:['COVEN','ONYX'] },
+  { id:'mafias',  nav:'Mafias',          name:'Mafias',                      emoji:'🔪', icon:'mafias',  groups:['MORETTI','KUZNETSOV'] },
+  { id:'famille', nav:'Famille',         name:'Famille',                     emoji:'👑', icon:'famille', groups:['VALENTI'] },
+  { id:'staff',   nav:'Staff',           name:'Staff et administration',     emoji:'👮', icon:'staff' },
+  { id:'mapping', nav:'Mapping',         name:'Mapping',                     emoji:'🗺️', icon:'mapping' },
+  { id:'scripts', nav:'Scripts',         name:'Scripts et développement',    emoji:'🛠️', icon:'scripts' },
+  { id:'design',  nav:'Design',          name:'Design et personnalisation',  emoji:'🎨', icon:'design' },
+  { id:'communication', nav:'Communication', name:'Communication et ouverture', emoji:'📢', icon:'communication' },
+  { id:'tests',   nav:'Tests',           name:'Tests et finalisation',       emoji:'🧪', icon:'tests' }
+];
+const CAT = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
+
+/* ---------- Tâches préremplies ---------- */
+const FACTION_ITEMS_GANG = ['Logo','Vêtements','Quartier','Mapping','Véhicules','Scripts','Recrutement','Tests'];
+const FACTION_ITEMS = ['Logo','Identité','Mapping','Véhicules','Scripts','Recrutement','Tests'];
+const SEED_FLAT = {
+  legal: [
+    ['Tous les métiers légaux terminés', true],
+    'Fermer et verrouiller les portes de certains métiers',
+    'Terminer le système de tatouage',
+    'Installer et configurer le script de tatouage',
+    'Tester le système de tatouage'
+  ],
+  illegal: [
+    'Installer les scripts illégaux','Configurer les scripts illégaux','Réaliser les mappings illégaux',
+    'Installer les points de drogue','Configurer les systèmes de récolte','Configurer les systèmes de transformation',
+    'Configurer les systèmes de vente','Tester toute la partie illégale'
+  ],
+  staff: [
+    'Recrutement du staff','Recrutement des modérateurs','Recrutement des administrateurs','Organisation des équipes',
+    'Configuration des permissions','Règlement du staff','Procédures de modération'
+  ],
+  mapping: [
+    'Mappings légaux','Mappings illégaux','Mappings gangs','Mappings organisations','Mappings mafias',
+    'Mappings entreprises','Corrections des mappings existants'
+  ],
+  scripts: [
+    'Scripts à installer','Scripts à configurer','Scripts à développer','Interfaces NUI','Corrections de bugs',
+    'Optimisation serveur','Compatibilité des scripts','Tests en jeu'
+  ],
+  design: [
+    'Logos des factions','Vêtements personnalisés','Uniformes','Livrées véhicules','Interfaces personnalisées',
+    'Identité visuelle Lunévia RP'
+  ],
+  communication: [
+    'Préparation du teaser','Création des affiches','Communication Discord','Recrutement des joueurs',
+    'Préparation de l’ouverture','Organisation de la soirée d’ouverture'
+  ],
+  tests: [
+    'Tests des métiers','Tests des scripts','Tests des véhicules','Tests des inventaires','Tests des permissions',
+    'Tests des factions','Vérification des performances','Corrections des derniers bugs','Validation finale avant ouverture'
+  ]
+};
+const SEED_GROUPS = {
+  gangs:   { groups:['NINE BLOODS','WESTSIDE','VANTOR'], items:FACTION_ITEMS_GANG },
+  orgs:    { groups:['COVEN','ONYX'], items:FACTION_ITEMS },
+  mafias:  { groups:['MORETTI','KUZNETSOV'], items:FACTION_ITEMS },
+  famille: { groups:['VALENTI'], items:FACTION_ITEMS }
+};
+const slug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'');
+
+function buildSeeds(){
+  const now = new Date().toISOString();
+  const rows = [];
+  const mk = (category, grp, title, pos, done) => ({
+    id: uid(), seed_key: `${category}:${grp?slug(grp)+':':''}${slug(title)}`,
+    category, grp: grp || null, title, description:'', status: done ? 'done' : 'todo', priority:'normal',
+    assignee:null, due_date:null, position:pos, completed_by:null, completed_at: done ? now : null,
+    created_at: now, updated_at: now, updated_by:null
+  });
+  for (const c of CATEGORIES) {
+    if (SEED_FLAT[c.id]) SEED_FLAT[c.id].forEach((it, i) => {
+      const [title, done] = Array.isArray(it) ? it : [it, false];
+      rows.push(mk(c.id, null, title, i, done));
+    });
+    if (SEED_GROUPS[c.id]) {
+      const g = SEED_GROUPS[c.id]; let p = 0;
+      g.groups.forEach(grp => g.items.forEach(item => rows.push(mk(c.id, grp, item, p++, false))));
+    }
+  }
+  return rows;
+}
+
+/* ---------- SQL d'installation Supabase ---------- */
+const SQL_SETUP = `-- =========================================================
+-- LUNÉVIA RP — Installation de la base Supabase (v2 : équipe & codes)
+-- Supabase > SQL Editor > New query > coller > Run
+-- Le résultat affiché à la fin est VOTRE CODE FONDATEUR.
+-- =========================================================
+
+-- (Seulement si vous aviez exécuté l'ANCIEN script v1 : retirez les "--"
+--  des 5 lignes ci-dessous pour repartir de zéro. Cela efface les tâches.)
+-- drop table if exists public.comments cascade;
+-- drop table if exists public.activity cascade;
+-- drop table if exists public.tasks cascade;
+-- drop table if exists public.founders cascade;
+-- drop function if exists public.is_founder();
+
+-- 1) Membres de l'équipe
+create table if not exists public.members (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  email text not null,
+  display_name text not null check (char_length(display_name) between 1 and 40),
+  role text not null default 'staff' check (role in ('admin','staff','viewer')),
+  active boolean not null default true,
+  invite_code text,
+  created_at timestamptz not null default now()
+);
+
+-- 2) Codes d'invitation
+create table if not exists public.invite_codes (
+  code text primary key check (code = upper(code) and char_length(code) between 6 and 40),
+  label text not null default '',
+  role text not null default 'staff' check (role in ('admin','staff','viewer')),
+  max_uses int check (max_uses is null or max_uses > 0),
+  uses int not null default 0,
+  expires_at timestamptz,
+  revoked boolean not null default false,
+  created_by uuid default auth.uid(),
+  created_at timestamptz not null default now()
+);
+
+-- 3) Tâches
+create table if not exists public.tasks (
+  id uuid primary key default gen_random_uuid(),
+  seed_key text unique,
+  category text not null,
+  grp text,
+  title text not null check (char_length(title) between 1 and 300),
+  description text default '',
+  status text not null default 'todo' check (status in ('todo','doing','waiting','done')),
+  priority text not null default 'normal' check (priority in ('low','normal','high','urgent')),
+  assignee uuid references public.members(user_id) on delete set null,
+  due_date date,
+  position double precision default 0,
+  completed_by uuid,
+  completed_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  updated_by uuid
+);
+
+-- 4) Commentaires
+create table if not exists public.comments (
+  id uuid primary key default gen_random_uuid(),
+  task_id uuid not null references public.tasks(id) on delete cascade,
+  author uuid,
+  body text not null check (char_length(body) between 1 and 5000),
+  created_at timestamptz not null default now()
+);
+
+-- 5) Journal d'activité
+create table if not exists public.activity (
+  id uuid primary key default gen_random_uuid(),
+  action text not null,
+  task_title text,
+  details text,
+  author uuid,
+  created_at timestamptz not null default now()
+);
+create index if not exists comments_task_idx on public.comments(task_id);
+create index if not exists activity_created_idx on public.activity(created_at desc);
+
+-- 6) Fonctions de rôle
+create or replace function public.my_role() returns text
+language sql stable security definer set search_path = public as $$
+  select role from public.members where user_id = auth.uid() and active;
+$$;
+create or replace function public.is_member() returns boolean
+language sql stable security definer set search_path = public as $$ select public.my_role() is not null; $$;
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = public as $$ select coalesce(public.my_role() = 'admin', false); $$;
+create or replace function public.can_edit() returns boolean
+language sql stable security definer set search_path = public as $$ select coalesce(public.my_role() in ('admin','staff'), false); $$;
+
+-- 7) Vérifier un code (avant inscription)
+create or replace function public.invite_is_valid(p_code text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.invite_codes
+    where code = upper(trim(p_code)) and not revoked
+      and (expires_at is null or expires_at > now())
+      and (max_uses is null or uses < max_uses)
+  );
+$$;
+
+-- 8) Utiliser un code (après inscription) : crée le membre avec le bon rôle
+create or replace function public.redeem_invite(p_code text, p_name text) returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  v public.invite_codes%rowtype;
+  v_email text := coalesce(auth.jwt() ->> 'email', '');
+  v_name text;
+begin
+  if auth.uid() is null then raise exception 'Vous devez être connecté.'; end if;
+  if exists (select 1 from public.members where user_id = auth.uid()) then
+    if exists (select 1 from public.members where user_id = auth.uid() and active) then
+      return (select role from public.members where user_id = auth.uid());
+    end if;
+    raise exception 'Votre accès a été retiré. Contactez un administrateur.';
+  end if;
+  select * into v from public.invite_codes where code = upper(trim(p_code)) for update;
+  if not found or v.revoked then raise exception 'Code invalide ou désactivé.'; end if;
+  if v.expires_at is not null and v.expires_at < now() then raise exception 'Ce code a expiré.'; end if;
+  if v.max_uses is not null and v.uses >= v.max_uses then raise exception 'Ce code a déjà été utilisé le nombre maximum de fois.'; end if;
+  v_name := left(coalesce(nullif(trim(p_name), ''), split_part(v_email, '@', 1), 'Membre'), 40);
+  insert into public.members (user_id, email, display_name, role, invite_code)
+  values (auth.uid(), v_email, v_name, v.role, v.code);
+  update public.invite_codes set uses = uses + 1 where code = v.code;
+  return v.role;
+end $$;
+
+-- 9) Protection : seuls les admins changent rôles/accès, et il reste toujours un admin
+create or replace function public.members_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'UPDATE' and not public.is_admin() and (
+       new.role is distinct from old.role or new.active is distinct from old.active
+    or new.user_id is distinct from old.user_id or new.email is distinct from old.email
+    or new.invite_code is distinct from old.invite_code) then
+    raise exception 'Seul un administrateur peut modifier les rôles et les accès.';
+  end if;
+  if old.role = 'admin' and old.active and (tg_op = 'DELETE' or new.role <> 'admin' or not new.active) then
+    if not exists (select 1 from public.members where role = 'admin' and active and user_id <> old.user_id) then
+      raise exception 'Impossible : il doit toujours rester au moins un administrateur actif.';
+    end if;
+  end if;
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end $$;
+drop trigger if exists members_guard on public.members;
+create trigger members_guard before update or delete on public.members
+  for each row execute function public.members_guard();
+
+-- Droits d'exécution des fonctions
+revoke all on function public.my_role(), public.is_member(), public.is_admin(), public.can_edit(),
+  public.invite_is_valid(text), public.redeem_invite(text, text) from public;
+grant execute on function public.my_role(), public.is_member(), public.is_admin(), public.can_edit(),
+  public.redeem_invite(text, text) to authenticated;
+grant execute on function public.invite_is_valid(text) to anon, authenticated;
+
+-- 10) Sécurité RLS
+alter table public.members      enable row level security;
+alter table public.invite_codes enable row level security;
+alter table public.tasks        enable row level security;
+alter table public.comments     enable row level security;
+alter table public.activity     enable row level security;
+
+drop policy if exists members_select on public.members;
+drop policy if exists members_update on public.members;
+drop policy if exists members_delete on public.members;
+drop policy if exists codes_admin on public.invite_codes;
+drop policy if exists tasks_select on public.tasks;
+drop policy if exists tasks_insert on public.tasks;
+drop policy if exists tasks_update on public.tasks;
+drop policy if exists tasks_delete on public.tasks;
+drop policy if exists comments_select on public.comments;
+drop policy if exists comments_insert on public.comments;
+drop policy if exists comments_delete on public.comments;
+drop policy if exists activity_select on public.activity;
+drop policy if exists activity_insert on public.activity;
+
+create policy members_select on public.members for select to authenticated using (public.is_member());
+create policy members_update on public.members for update to authenticated
+  using (public.is_admin() or (user_id = auth.uid() and public.is_member()))
+  with check (public.is_admin() or (user_id = auth.uid() and public.is_member()));
+create policy members_delete on public.members for delete to authenticated using (public.is_admin());
+
+create policy codes_admin on public.invite_codes for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+create policy tasks_select on public.tasks for select to authenticated using (public.is_member());
+create policy tasks_insert on public.tasks for insert to authenticated with check (public.can_edit());
+create policy tasks_update on public.tasks for update to authenticated using (public.can_edit()) with check (public.can_edit());
+create policy tasks_delete on public.tasks for delete to authenticated using (public.is_admin());
+
+create policy comments_select on public.comments for select to authenticated using (public.is_member());
+create policy comments_insert on public.comments for insert to authenticated with check (public.is_member() and author = auth.uid());
+create policy comments_delete on public.comments for delete to authenticated using (author = auth.uid() or public.is_admin());
+
+create policy activity_select on public.activity for select to authenticated using (public.is_member());
+create policy activity_insert on public.activity for insert to authenticated with check (public.is_member() and author = auth.uid());
+
+revoke all on public.members, public.invite_codes, public.tasks, public.comments, public.activity from anon;
+revoke insert on public.members from authenticated;
+revoke update on public.members from authenticated;
+grant update (display_name, role, active) on public.members to authenticated;
+
+-- 11) Temps réel
+do $$ begin alter publication supabase_realtime add table public.tasks;        exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.comments;     exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.activity;     exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.members;      exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.invite_codes; exception when duplicate_object then null; end $$;
+
+-- 12) Code fondateurs : rôle Administrateur, utilisable 2 fois
+with h as (select upper(replace(gen_random_uuid()::text, '-', '')) as x)
+insert into public.invite_codes (code, label, role, max_uses, created_by)
+select 'LUN-' || substr(x, 1, 4) || '-' || substr(x, 5, 4) || '-' || substr(x, 9, 4), 'Code fondateurs', 'admin', 2, null
+from h where not exists (select 1 from public.invite_codes where label = 'Code fondateurs');
+
+select code as "VOTRE CODE FONDATEUR", uses as "utilisé", max_uses as "max"
+from public.invite_codes where label = 'Code fondateurs';
+`;
+
+/* ---------- Utilitaires ---------- */
+const $ = (s, r=document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+function uid(){
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random()*16|0; return (c==='x'?r:(r&3|8)).toString(16); });
+}
+const nowISO = () => new Date().toISOString();
+function todayStr(){ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function fmtDate(d){ if(!d) return ''; const x = new Date(d.length===10 ? d+'T00:00:00' : d); return x.toLocaleDateString('fr-FR',{day:'2-digit',month:'short',year: x.getFullYear()!==new Date().getFullYear()?'numeric':undefined}); }
+function fmtDateTime(d){ if(!d) return ''; return new Date(d).toLocaleString('fr-FR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}); }
+function ago(d){
+  if(!d) return ''; const s = (Date.now() - new Date(d).getTime())/1000;
+  if (s < 45) return 'à l’instant'; if (s < 3600) return `il y a ${Math.round(s/60)} min`;
+  if (s < 86400) return `il y a ${Math.round(s/3600)} h`; if (s < 86400*7) return `il y a ${Math.round(s/86400)} j`;
+  return fmtDate(d);
+}
+function download(name, content, type='application/json'){
+  const blob = new Blob([content], {type}); const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+async function copyText(txt, okMsg='Copié.'){
+  try { await navigator.clipboard.writeText(txt); }
+  catch(_){ const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+  toast(okMsg, 'ok');
+}
+function toast(msg, type='info'){
+  const el = document.createElement('div'); el.className = 'toast ' + type;
+  el.innerHTML = ic(type==='ok'?'checkCircle':type==='err'?'alert':'info') + `<div>${esc(msg)}</div>`;
+  $('#toasts').appendChild(el);
+  setTimeout(() => { el.style.transition='.3s'; el.style.opacity='0'; el.style.transform='translateY(6px)'; setTimeout(()=>el.remove(),300); }, type==='err'?6000:3200);
+}
+function genCode(){
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const b = new Uint8Array(12); crypto.getRandomValues(b);
+  let s = ''; b.forEach(x => s += A[x % 32]);
+  return `LUN-${s.slice(0,4)}-${s.slice(4,8)}-${s.slice(8,12)}`;
+}
+const siteUrl = () => location.protocol.startsWith('http') ? location.origin + location.pathname : '(lien du site)';
+
+/* ---------- État ---------- */
+const S = {
+  mode:null, sb:null, user:null, me:null, role:null, channel:null, channelOk:false,
+  tasks:[], comments:[], activity:[], members:[], codes:[],
+  view:'dashboard', filters:{ q:'', cat:'', status:'', priority:'', assignee:'', show:'all' },
+  sync:'local', editing:null, syncErr:''
+};
+const isAdmin = () => S.role === 'admin';
+const canEdit = () => S.role === 'admin' || S.role === 'staff';
+const member = id => S.members.find(m => m.user_id === id);
+const mname = id => { if (!id) return '—'; const m = member(id); return m ? m.display_name : 'Ancien membre'; };
+const activeMembers = () => S.members.filter(m => m.active).sort((a,b) => ROLE_RANK[a.role]-ROLE_RANK[b.role] || a.display_name.localeCompare(b.display_name));
+const initials = n => String(n||'?').trim().split(/\s+/).map(w => w[0]).join('').slice(0,2).toUpperCase() || '?';
+function colorIdx(id){ let h = 0; for (const ch of String(id||'')) h = (h*31 + ch.charCodeAt(0)) | 0; return Math.abs(h) % 6; }
+function avatar(id, cls=''){
+  if (!id) return `<span class="av none ${cls}" title="Non attribuée">?</span>`;
+  const m = member(id); const n = mname(id);
+  return `<span class="av c${colorIdx(id)} ${m && !m.active ? 'off' : ''} ${cls}" title="${esc(n)}">${esc(initials(n))}</span>`;
+}
+const roleTag = r => `<span class="role ${r}">${ROLE[r] || r}</span>`;
+const sortTasks = arr => arr.slice().sort((a,b) => (a.position ?? 0) - (b.position ?? 0) || String(a.created_at).localeCompare(String(b.created_at)));
+const catStats = list => { const total = list.length, done = list.filter(t => t.status==='done').length; return { total, done, pct: total ? Math.round(done/total*100) : 0 }; };
+const tasksOf = cat => S.tasks.filter(t => t.category === cat);
+function groupsOf(catId){
+  const base = (CAT[catId] && CAT[catId].groups) ? CAT[catId].groups.slice() : [];
+  tasksOf(catId).forEach(t => { if (t.grp && !base.includes(t.grp)) base.push(t.grp); });
+  return base;
+}
+function codeStatus(c){
+  if (c.revoked) return ['off','Désactivé'];
+  if (c.expires_at && new Date(c.expires_at) < new Date()) return ['exp','Expiré'];
+  if (c.max_uses != null && c.uses >= c.max_uses) return ['used','Épuisé'];
+  return ['on','Actif'];
+}
+
+/* ---------- Indicateur de synchronisation ---------- */
+function setSync(state, msg){
+  S.sync = state; if (msg !== undefined) S.syncErr = msg;
+  const el = $('#sync'); if (!el) return;
+  el.className = 'sync ' + state;
+  const labels = { local:'Mode local — non synchronisé', live:'Synchronisé en temps réel', saving:'Enregistrement…', error:'Erreur de synchronisation', connecting:'Connexion…' };
+  el.querySelector('.lbl').textContent = labels[state] || state;
+  el.title = state==='error' && S.syncErr ? S.syncErr : labels[state] || '';
+}
+
+/* =====================================================================
+   COUCHE DE DONNÉES
+   ===================================================================== */
+function persistLocal(){
+  if (S.mode !== 'local') return;
+  try {
+    localStorage.setItem(LS.data, JSON.stringify({ v:2, tasks:S.tasks, comments:S.comments, activity:S.activity.slice(0,300), members:S.members }));
+  } catch(e){ toast('Impossible d’enregistrer localement : ' + e.message, 'err'); }
+}
+
+let pending = 0;
+async function remote(builder){
+  if (S.mode !== 'supabase') return { data:null };
+  pending++; setSync('saving');
+  try {
+    const res = await builder;
+    if (res.error) throw res.error;
+    return res;
+  } catch(err){
+    setSync('error', err.message || String(err));
+    toast('Erreur : ' + (err.message || err), 'err');
+    try { await refresh(); } catch(_) {}
+    throw err;
+  } finally {
+    pending--; if (pending === 0 && S.sync === 'saving') setSync(S.channelOk ? 'live' : 'connecting');
+  }
+}
+
+function logActivity(action, task_title='', details=''){
+  const row = { id:uid(), action, task_title, details, author:S.me, created_at:nowISO() };
+  S.activity.unshift(row); if (S.activity.length > 300) S.activity.length = 300;
+  persistLocal();
+  if (S.mode === 'supabase') remote(S.sb.from('activity').insert(row)).catch(()=>{});
+}
+
+async function createTask(row){
+  S.tasks.push(row); persistLocal(); render();
+  if (S.mode === 'supabase') await remote(S.sb.from('tasks').insert(row));
+}
+async function patchTask(id, patch){
+  const t = S.tasks.find(x => x.id === id); if (!t) return;
+  const full = { ...patch, updated_at:nowISO(), updated_by:S.me };
+  Object.assign(t, full); persistLocal(); render();
+  if (S.mode === 'supabase') await remote(S.sb.from('tasks').update(full).eq('id', id));
+}
+async function removeTask(id){
+  S.tasks = S.tasks.filter(x => x.id !== id);
+  S.comments = S.comments.filter(c => c.task_id !== id);
+  persistLocal(); render();
+  if (S.mode === 'supabase') await remote(S.sb.from('tasks').delete().eq('id', id));
+}
+async function addComment(task_id, body){
+  const row = { id:uid(), task_id, author:S.me, body, created_at:nowISO() };
+  S.comments.push(row); persistLocal(); render();
+  if (S.mode === 'supabase') await remote(S.sb.from('comments').insert(row));
+}
+async function removeComment(id){
+  S.comments = S.comments.filter(c => c.id !== id); persistLocal(); render();
+  if (S.mode === 'supabase') await remote(S.sb.from('comments').delete().eq('id', id));
+}
+async function updateMember(id, patch){
+  const m = member(id); if (!m) return;
+  Object.assign(m, patch); persistLocal(); render();
+  if (S.mode === 'supabase') await remote(S.sb.from('members').update(patch).eq('user_id', id));
+}
+async function createCode(row){
+  S.codes.unshift(row); render();
+  await remote(S.sb.from('invite_codes').insert(row));
+}
+async function updateCode(code, patch){
+  const c = S.codes.find(x => x.code === code); if (c) Object.assign(c, patch); render();
+  await remote(S.sb.from('invite_codes').update(patch).eq('code', code));
+}
+async function deleteCode(code){
+  S.codes = S.codes.filter(x => x.code !== code); render();
+  await remote(S.sb.from('invite_codes').delete().eq('code', code));
+}
+
+function statusPatch(t, status){
+  const p = { status };
+  if (status === 'done' && t.status !== 'done'){ p.completed_by = S.me; p.completed_at = nowISO(); }
+  if (status !== 'done' && t.status === 'done'){ p.completed_by = null; p.completed_at = null; }
+  return p;
+}
+async function setStatus(id, status){
+  if (!canEdit()) return toast('Votre rôle ne permet pas de modifier les tâches.', 'err');
+  const t = S.tasks.find(x => x.id === id); if (!t || t.status === status) return;
+  const prev = t.status;
+  try { await patchTask(id, statusPatch(t, status)); } catch(_){ return; }
+  if (status === 'done') logActivity('complete', t.title, CAT[t.category]?.name);
+  else if (prev === 'done') logActivity('reopen', t.title, CAT[t.category]?.name);
+  else logActivity('status', t.title, STATUS[status]);
+}
+
+/* =====================================================================
+   SUPABASE
+   ===================================================================== */
+function getCfg(){
+  let c = {}; try { c = JSON.parse(localStorage.getItem(LS.cfg) || '{}'); } catch(_){}
+  return { url: c.url || DEFAULT_SUPABASE_URL, key: c.key || DEFAULT_SUPABASE_ANON_KEY };
+}
+function keyProblem(key){
+  if (/^sb_secret_/i.test(key)) return 'Cette clé est une clé SECRÈTE (sb_secret_…). Utilisez la clé publique (anon / publishable).';
+  const parts = key.split('.');
+  if (parts.length === 3){
+    try {
+      const p = JSON.parse(atob(parts[1].replace(/-/g,'+').replace(/_/g,'/')));
+      if (p.role === 'service_role') return 'Cette clé est la clé service_role : elle ne doit JAMAIS être utilisée dans le navigateur. Utilisez la clé « anon public ».';
+    } catch(_){}
+  }
+  return null;
+}
+function validateCfg(url, key){
+  if (!/^https:\/\/[^\s]+$/i.test(url)) return 'L’URL doit commencer par https:// (ex. https://abcd1234.supabase.co).';
+  if (!key || key.length < 20) return 'La clé publique semble invalide.';
+  return keyProblem(key);
+}
+const getPending = () => { try { return JSON.parse(localStorage.getItem(LS.pending) || 'null'); } catch(_){ return null; } };
+const setPending = v => v ? localStorage.setItem(LS.pending, JSON.stringify(v)) : localStorage.removeItem(LS.pending);
+const isSetupError = m => /relation|does not exist|schema cache|could not find the function/i.test(m || '');
+
+async function initSupabase(cfg){
+  S.mode = 'supabase';
+  S.sb = window.supabase.createClient(cfg.url, cfg.key, { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true } });
+  S.sb.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT'){ teardown(); showGate('login'); } });
+  showGate('loading');
+  const { data, error } = await S.sb.auth.getSession();
+  if (error || !data.session) return showGate('login');
+  await afterLogin(data.session.user);
+}
+
+async function afterLogin(user, justJoined=false){
+  S.user = user; showGate('loading');
+  const r = await S.sb.rpc('my_role');
+  if (r.error) return showGate('error', isSetupError(r.error.message)
+    ? 'La base n’est pas encore installée. Exécutez le script SQL (bouton ci-dessous) dans Supabase > SQL Editor.' : r.error.message);
+  let role = r.data;
+  if (!role){
+    const p = getPending();
+    if (p && p.code && String(p.email||'').toLowerCase() === String(user.email||'').toLowerCase()){
+      const rr = await S.sb.rpc('redeem_invite', { p_code:p.code, p_name:p.name || '' });
+      setPending(null);
+      if (rr.error) return showGate('denied', rr.error.message);
+      role = rr.data; justJoined = true;
+    } else return showGate('denied');
+  }
+  S.role = role; S.me = user.id;
+  try {
+    await loadAll();
+    if (!meActive()) return showGate('denied', 'Votre accès a été retiré.');
+    if (justJoined) logActivity('join', '', ROLE[S.role]);
+    if (!S.tasks.length && !S.activity.filter(a => a.action === 'seed').length && isAdmin()) await seedRemote(true);
+  } catch(e){ return showGate('error', e.message); }
+  subscribe();
+  showApp();
+}
+const meActive = () => !!S.members.find(m => m.user_id === S.me && m.active);
+
+async function loadAll(){
+  if (S.mode !== 'supabase') return;
+  const q = [
+    S.sb.from('tasks').select('*').order('position').limit(5000),
+    S.sb.from('comments').select('*').order('created_at').limit(10000),
+    S.sb.from('activity').select('*').order('created_at', { ascending:false }).limit(300),
+    S.sb.from('members').select('*').order('created_at')
+  ];
+  if (isAdmin()) q.push(S.sb.from('invite_codes').select('*').order('created_at', { ascending:false }));
+  const res = await Promise.all(q);
+  for (const r of res) if (r.error) throw r.error;
+  S.tasks = res[0].data; S.comments = res[1].data; S.activity = res[2].data; S.members = res[3].data;
+  S.codes = isAdmin() ? res[4].data : [];
+}
+async function refresh(){
+  if (S.mode !== 'supabase' || !S.user) return;
+  const r = await S.sb.rpc('my_role');
+  if (!r.error && !r.data) return lostAccess();
+  if (!r.error && r.data !== S.role){ S.role = r.data; toast('Votre rôle a changé : ' + ROLE[S.role]); }
+  await loadAll(); if (!meActive()) return lostAccess();
+  if (S.view === 'users' && !isAdmin()) S.view = 'dashboard';
+  render();
+}
+function lostAccess(){
+  const u = S.user; teardown(); S.user = u;
+  showGate('denied', 'Votre accès au tableau de bord a été retiré par un administrateur.');
+}
+
+async function seedRemote(initial){
+  const seeds = buildSeeds();
+  const res = await S.sb.from('tasks').upsert(seeds, { onConflict:'seed_key', ignoreDuplicates:true });
+  if (res.error) throw res.error;
+  await loadAll();
+  logActivity('seed', '', initial ? 'Initialisation des tâches préremplies' : 'Restauration des tâches préremplies manquantes');
+}
+
+const KEYS = { tasks:'id', comments:'id', activity:'id', members:'user_id', invite_codes:'code' };
+const STORE = { tasks:'tasks', comments:'comments', activity:'activity', members:'members', invite_codes:'codes' };
+function subscribe(){
+  if (S.channel) S.sb.removeChannel(S.channel);
+  setSync('connecting'); S.channelOk = false;
+  const ch = S.sb.channel('lunevia-rp-sync');
+  Object.keys(KEYS).forEach(table => ch.on('postgres_changes', { event:'*', schema:'public', table }, p => applyChange(table, p)));
+  ch.subscribe(status => {
+    if (status === 'SUBSCRIBED'){ S.channelOk = true; setSync('live'); }
+    else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT'){ S.channelOk = false; setSync('error', 'Canal temps réel indisponible (' + status + ').'); }
+    else if (status === 'CLOSED'){ S.channelOk = false; }
+  });
+  S.channel = ch;
+}
+function applyChange(table, p){
+  const k = KEYS[table], st = STORE[table];
+  if (p.eventType === 'DELETE'){
+    const id = p.old && p.old[k]; if (!id) return;
+    S[st] = S[st].filter(x => x[k] !== id);
+    if (table === 'tasks'){ S.comments = S.comments.filter(c => c.task_id !== id); if (S.editing === id){ closeModal(); toast('Cette tâche vient d’être supprimée.'); } }
+  } else {
+    const row = p.new; const arr = S[st]; const i = arr.findIndex(x => x[k] === row[k]);
+    if (i >= 0) arr[i] = row;
+    else if (table === 'activity' || table === 'invite_codes'){ arr.unshift(row); arr.sort((a,b) => String(b.created_at).localeCompare(String(a.created_at))); }
+    else arr.push(row);
+    if (table === 'members' && row.user_id === S.me){
+      if (!row.active) return lostAccess();
+      if (row.role !== S.role){ refresh().catch(()=>{}); return; }
+    }
+  }
+  scheduleRender();
+}
+function teardown(){
+  if (S.channel && S.sb) S.sb.removeChannel(S.channel);
+  S.channel = null; S.channelOk = false; S.user = null; S.role = null;
+  S.tasks = []; S.comments = []; S.activity = []; S.members = []; S.codes = [];
+  $('#app').hidden = true; closeModal(); closePop();
+}
+
+/* =====================================================================
+   MODE LOCAL (essai sans synchronisation, clairement indiqué)
+   ===================================================================== */
+function startLocal(){
+  S.mode = 'local'; S.role = 'admin'; localStorage.setItem(LS.mode, 'local');
+  let d = null; try { d = JSON.parse(localStorage.getItem(LS.data) || 'null'); } catch(_){}
+  const defMembers = [
+    { user_id:'local-1', email:'', display_name:'Fondateur 1', role:'admin', active:true, created_at:nowISO() },
+    { user_id:'local-2', email:'', display_name:'Fondateur 2', role:'admin', active:true, created_at:nowISO() }
+  ];
+  if (d && Array.isArray(d.tasks)){
+    S.tasks = d.tasks; S.comments = d.comments || []; S.activity = d.activity || [];
+    S.members = Array.isArray(d.members) ? d.members : defMembers;
+    if (!d.v){ // migration depuis la v1 (fondateurs numérotés 1 / 2)
+      const map = v => (v === 1 || v === 2) ? 'local-' + v : (v ?? null);
+      if (Array.isArray(d.founders)) d.founders.forEach(f => { const m = S.members.find(x => x.user_id === 'local-' + f.slot); if (m && f.display_name) m.display_name = f.display_name; });
+      S.tasks.forEach(t => { t.assignee = map(t.assignee); t.completed_by = map(t.completed_by); t.updated_by = map(t.updated_by); });
+      S.comments.forEach(c => c.author = map(c.author)); S.activity.forEach(a => a.author = map(a.author));
+      persistLocal();
+    }
+  } else {
+    S.members = defMembers; S.tasks = buildSeeds(); S.comments = [];
+    S.activity = [{ id:uid(), action:'seed', task_title:'', details:'Initialisation des tâches préremplies', author:null, created_at:nowISO() }];
+    persistLocal();
+  }
+  const saved = localStorage.getItem(LS.me);
+  S.me = S.members.some(m => m.user_id === saved) ? saved : S.members[0].user_id;
+  showApp();
+}
+
+/* =====================================================================
+   ÉCRANS D'ACCÈS
+   ===================================================================== */
+function showGate(kind, msg='', opt={}){
+  const g = $('#gate'); g.hidden = false; $('#app').hidden = true; closeModal();
+  const head = `<div class="logo">${MOON}</div><h1>LUNÉVIA <span>RP</span></h1>`;
+  const cfg = getCfg();
+  const note = (m, tone='err') => m ? `<div class="gate-msg ${tone}">${esc(m)}</div>` : '';
+  let html = '';
+  if (kind === 'loading'){
+    html = `${head}<p class="lead">Connexion à l’espace de l’équipe…</p><div class="spinner"></div>`;
+  } else if (kind === 'setup'){
+    html = `${head}<p class="lead">Tableau de bord du développement</p>
+      <div class="gate-msg ${msg?'err':'warn'}">${msg ? esc(msg) : `<b>Supabase n’est pas encore configuré.</b> Il est nécessaire pour les comptes, les codes d’invitation et la synchronisation en temps réel.
+        <ol><li>Créez un projet gratuit sur supabase.com</li><li>Exécutez le script SQL (bouton ci-dessous)</li><li>Collez l’URL du projet et la clé publique <i>anon</i></li></ol>`}</div>
+      <form id="cfgForm">
+        <div class="field"><label class="lbl">URL du projet Supabase</label><input class="input" name="url" placeholder="https://xxxxxxxx.supabase.co" value="${esc(cfg.url)}" required></div>
+        <div class="field"><label class="lbl">Clé publique (anon / publishable)</label><input class="input" name="key" placeholder="eyJhbGciOi… ou sb_publishable_…" value="${esc(cfg.key)}" required>
+          <div class="hint">${ic('lock')} Jamais la clé <b>service_role</b> / secrète.</div></div>
+        <button class="btn btn-primary" type="submit">${ic('database')} Enregistrer et continuer</button>
+      </form>
+      <button class="linkbtn" data-act="show-sql">Afficher le script SQL d’installation</button>
+      <div class="or">ou</div>
+      <button class="btn btn-ghost" data-act="go-local">Essayer en mode local (sans comptes ni synchronisation)</button>`;
+  } else if (kind === 'login'){
+    const tab = opt.tab || 'login';
+    html = `${head}<p class="lead">Espace réservé à l’équipe Lunévia RP</p>
+      <div class="tabs"><button class="${tab==='login'?'on':''}" data-act="gate-tab" data-tab="login">Se connecter</button><button class="${tab==='signup'?'on':''}" data-act="gate-tab" data-tab="signup">J’ai un code d’invitation</button></div>
+      ${note(msg, opt.tone || 'err')}
+      ${tab === 'login' ? `<form id="loginForm">
+        <div class="field"><label class="lbl">Email</label><input class="input" type="email" name="email" autocomplete="username" required></div>
+        <div class="field"><label class="lbl">Mot de passe</label><input class="input" type="password" name="password" autocomplete="current-password" required></div>
+        <button class="btn btn-primary" type="submit">${ic('lock')} Se connecter</button>
+      </form>` : `<form id="signupForm">
+        <div class="field"><label class="lbl">Code d’invitation</label><input class="input" name="code" placeholder="LUN-XXXX-XXXX-XXXX" autocomplete="off" style="font-family:monospace;letter-spacing:.06em;text-transform:uppercase" required></div>
+        <div class="field"><label class="lbl">Pseudo affiché</label><input class="input" name="name" maxlength="40" placeholder="Ex. Maxime" required></div>
+        <div class="field"><label class="lbl">Email</label><input class="input" type="email" name="email" autocomplete="username" required></div>
+        <div class="field"><label class="lbl">Mot de passe (8 caractères min.)</label><input class="input" type="password" name="password" minlength="8" autocomplete="new-password" required></div>
+        <button class="btn btn-primary" type="submit">${ic('userPlus')} Créer mon compte</button>
+        <div class="hint" style="text-align:center">Le code est fourni par un administrateur.</div>
+      </form>`}
+      <button class="linkbtn" data-act="edit-cfg">Configuration Supabase</button>`;
+  } else if (kind === 'denied'){
+    html = `${head}<p class="lead">Accès non autorisé</p>
+      ${note(msg || `Le compte ${S.user?.email || ''} n’a pas (ou plus) accès au tableau de bord. Si vous avez reçu un code d’invitation, entrez-le ci-dessous.`)}
+      <form id="redeemForm">
+        <div class="field"><label class="lbl">Code d’invitation</label><input class="input" name="code" placeholder="LUN-XXXX-XXXX-XXXX" style="font-family:monospace;text-transform:uppercase" required></div>
+        <div class="field"><label class="lbl">Pseudo affiché</label><input class="input" name="name" maxlength="40" required></div>
+        <button class="btn btn-primary" type="submit">${ic('key')} Utiliser ce code</button>
+      </form>
+      <div class="or">ou</div>
+      <button class="btn btn-ghost" data-act="logout">${ic('logout')} Se déconnecter</button>`;
+  } else if (kind === 'error'){
+    html = `${head}<p class="lead">Impossible de charger les données</p>${note(msg)}
+      <div class="btn-row" style="flex-direction:column">
+        <button class="btn btn-primary" data-act="reload">${ic('refresh')} Réessayer</button>
+        <button class="btn btn-ghost" data-act="show-sql">${ic('database')} Voir le script SQL</button>
+        <button class="btn btn-ghost" data-act="logout">${ic('logout')} Se déconnecter</button>
+        <button class="linkbtn" data-act="edit-cfg">Modifier la configuration Supabase</button>
+      </div>`;
+  } else if (kind === 'nolib'){
+    html = `${head}<p class="lead">Bibliothèque Supabase indisponible</p>
+      ${note('Le script Supabase n’a pas pu être chargé (pas de connexion Internet ou CDN bloqué). La connexion est impossible pour le moment.')}
+      <button class="btn btn-primary" data-act="reload">${ic('refresh')} Réessayer</button>
+      <div class="or">ou</div>
+      <button class="btn btn-ghost" data-act="go-local">Continuer en mode local (sans synchronisation)</button>`;
+  }
+  g.innerHTML = `<div class="gate-card">${html}</div>`;
+}
+function showApp(){
+  $('#gate').hidden = true; $('#app').hidden = false;
+  if (S.mode === 'local') setSync('local');
+  renderBanner(); render();
+}
+function renderBanner(){
+  const b = $('#banner');
+  if (S.mode === 'local'){
+    b.innerHTML = `<div class="banner">${ic('alert')}<div><b>Mode local — aucune synchronisation.</b> Supabase n’est pas configuré : les données restent dans ce navigateur, sans comptes ni codes d’invitation.</div><button class="btn btn-sm btn-ghost" data-act="nav" data-view="settings">Configurer Supabase</button></div>`;
+  } else b.innerHTML = '';
+}
+
+/* =====================================================================
+   RENDU
+   ===================================================================== */
+let rafId = 0;
+function scheduleRender(){ cancelAnimationFrame(rafId); rafId = requestAnimationFrame(render); }
+function render(){
+  if ($('#app').hidden) return;
+  $('#topNew').hidden = !canEdit();
+  renderNav(); renderSideFoot(); renderView();
+  if (S.editing && S.editing !== 'new') refreshModalLive();
+}
+function navItem(id, label, icon, count){
+  const c = count === undefined ? '' : `<span class="cnt ${count===0?'zero':''}">${count===0?'✓':count}</span>`;
+  return `<button class="nav-item ${S.view===id?'active':''}" data-act="nav" data-view="${id}">${ic(icon)}<span>${esc(label)}</span>${c}</button>`;
+}
+function renderNav(){
+  const remaining = id => tasksOf(id).filter(t => t.status !== 'done').length;
+  const pendingCodes = S.codes.filter(c => codeStatus(c)[0] === 'on').length;
+  $('#nav').innerHTML =
+    `<div class="nav-sec">Vue d’ensemble</div>` +
+    navItem('dashboard','Dashboard','dashboard') +
+    navItem('all','Toutes les tâches','list', S.tasks.filter(t=>t.status!=='done').length) +
+    navItem('team','Équipe','team', activeMembers().length) +
+    `<div class="nav-sec">Développement</div>` +
+    CATEGORIES.map(c => navItem(c.id, c.nav, c.icon, remaining(c.id))).join('') +
+    `<div class="nav-sec">Système</div>` +
+    (isAdmin() ? navItem('users','Utilisateurs & codes','key', S.mode === 'supabase' ? pendingCodes : undefined) : '') +
+    navItem('settings','Paramètres','settings');
+}
+function renderSideFoot(){
+  const sub = S.mode === 'supabase' ? ROLE[S.role] : 'Mode local';
+  $('#sideFoot').innerHTML = `${avatar(S.me)}<div class="who"><b>${esc(mname(S.me))}</b><small>${esc(sub)}</small></div>` +
+    (S.mode === 'supabase' ? `<button class="icon-btn" data-act="logout" title="Se déconnecter">${ic('logout')}</button>` : `<button class="icon-btn" data-act="nav" data-view="settings" title="Paramètres">${ic('settings')}</button>`);
+}
+function viewTitle(){
+  return { dashboard:'Dashboard', all:'Toutes les tâches', team:'Équipe', settings:'Paramètres', users:'Utilisateurs & codes' }[S.view] || CAT[S.view]?.name || '';
+}
+function renderView(){
+  $('#pageTitle').textContent = viewTitle();
+  const v = $('#view');
+  const keep = v.dataset.v === S.view;
+  if (keep && (S.view === 'settings' || S.view === 'users') && v.contains(document.activeElement) && document.activeElement.matches('input,textarea,select:not([data-change])')) return;
+  const scroll = window.scrollY;
+  let html = '';
+  if (S.view === 'dashboard') html = viewDashboard();
+  else if (S.view === 'all') html = viewAll();
+  else if (S.view === 'team') html = viewTeam();
+  else if (S.view === 'users') html = isAdmin() ? viewUsers() : viewDashboard();
+  else if (S.view === 'settings') html = viewSettings();
+  else if (CAT[S.view]) html = viewCategory(S.view);
+  v.innerHTML = html; v.dataset.v = S.view;
+  if (keep){ v.style.animation = 'none'; window.scrollTo(0, scroll); } else v.style.animation = '';
+}
+
+/* ---------- Dashboard ---------- */
+function ring(pct){
+  const size = 150, r = 63, c = 2*Math.PI*r;
+  return `<div class="ring"><svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+    <defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6D28D9"/><stop offset=".5" stop-color="#8B5CF6"/><stop offset="1" stop-color="#C4B5FD"/></linearGradient></defs>
+    <circle class="bg" cx="75" cy="75" r="${r}"/><circle class="fg" cx="75" cy="75" r="${r}" stroke="url(#rg)" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-pct/100)}"/></svg>
+    <div class="lbl"><div><b>${pct}%</b><small>Progression</small></div></div></div>`;
+}
+function bar(pct, cls=''){ return `<div class="bar ${cls} ${pct>=100?'full':''}"><i style="width:${pct}%"></i></div>`; }
+function memberLine(m){
+  const mine = S.tasks.filter(t => t.assignee === m.user_id); const s = catStats(mine);
+  const doneBy = S.tasks.filter(t => t.completed_by === m.user_id).length;
+  return `<div class="feed-item" style="align-items:center">${avatar(m.user_id,'lg')}<div class="txt"><b style="font-size:14px">${esc(m.display_name)}</b> ${roleTag(m.role)}
+    <div class="muted" style="font-size:12px;margin:2px 0 6px">${mine.length} attribuée(s) · ${s.total-s.done} restante(s) · ${doneBy} terminée(s)</div>${bar(s.pct,'sm')}</div>
+    <div style="font-weight:800;color:var(--v3)">${s.pct}%</div></div>`;
+}
+function viewDashboard(){
+  const all = catStats(S.tasks);
+  const doing = S.tasks.filter(t => t.status==='doing').length;
+  const waiting = S.tasks.filter(t => t.status==='waiting').length;
+  const urgent = S.tasks.filter(t => t.priority==='urgent' && t.status!=='done').length;
+  const late = S.tasks.filter(t => t.due_date && t.status!=='done' && t.due_date < todayStr()).length;
+  const cats = CATEGORIES.map(c => { const s = catStats(tasksOf(c.id)); return `
+    <div class="card cat-card" data-act="nav" data-view="${c.id}">
+      <div class="top"><div class="ci">${ic(c.icon)}</div><div class="nm">${esc(c.name)}</div><div class="pc">${s.pct}%</div></div>
+      ${bar(s.pct,'sm')}<div class="ft"><span>${s.done} / ${s.total} terminées</span><span>${s.total-s.done} restantes</span></div>
+    </div>`; }).join('');
+  const recent = S.tasks.slice().sort((a,b) => String(b.updated_at).localeCompare(String(a.updated_at))).slice(0,7);
+  const recentHtml = recent.length ? recent.map(t => `
+    <div class="feed-item">${avatar(t.updated_by)}
+      <div class="txt"><span class="t" data-act="open" data-id="${t.id}">${esc(t.title)}</span>${t.grp?` <span class="muted">· ${esc(t.grp)}</span>`:''}
+        <div class="muted" style="font-size:12px">${esc(CAT[t.category]?.name||'')} · <span class="pill s-${t.status}" style="padding:0 8px">${STATUS[t.status]}</span>${t.updated_by?` · par ${esc(mname(t.updated_by))}`:''}</div></div>
+      <div class="tm">${ago(t.updated_at)}</div></div>`).join('') : `<div class="empty">Aucune modification.</div>`;
+  const team = activeMembers();
+  return `
+  <div class="card hero">
+    <div style="position:relative;z-index:1">
+      <div class="hero-top"><div class="logo">${MOON}</div><div><h1>LUNÉVIA <span>RP</span></h1><p>Suivi du développement avant l’ouverture du serveur</p></div></div>
+      <div class="hero-bar"><div class="row"><span>Progression globale</span><span><b>${all.done}</b> / ${all.total} tâches terminées</span></div>${bar(all.pct)}</div>
+      ${late ? `<div style="margin-top:14px;font-size:13px;color:#fda4af;display:flex;gap:6px;align-items:center">${ic('clock')} ${late} tâche${late>1?'s':''} en retard sur la date limite</div>` : ''}
+    </div>
+    ${ring(all.pct)}
+  </div>
+  <div class="grid g4 mt">
+    <div class="card stat" data-act="quick-filter" data-show="done"><div class="ico c-ok">${ic('checkCircle')}</div><div><b>${all.done}</b><small>Tâches terminées</small></div></div>
+    <div class="card stat" data-act="quick-filter" data-show="remaining"><div class="ico c-v">${ic('list')}</div><div><b>${all.total-all.done}</b><small>Tâches restantes</small></div></div>
+    <div class="card stat" data-act="quick-filter" data-status="doing"><div class="ico c-info">${ic('zap')}</div><div><b>${doing}</b><small>En cours${waiting?` · ${waiting} en attente`:''}</small></div></div>
+    <div class="card stat" data-act="quick-filter" data-priority="urgent"><div class="ico c-bad">${ic('alert')}</div><div><b>${urgent}</b><small>Tâches urgentes</small></div></div>
+  </div>
+  <div class="card mt"><h3>${ic('activity')} Progression par catégorie<span class="sub">Calcul automatique</span></h3><div class="grid g3">${cats}</div></div>
+  <div class="grid g2 mt">
+    <div class="card"><h3>${ic('edit')} Dernières modifications</h3><div class="feed">${recentHtml}</div></div>
+    <div class="card"><h3>${ic('activity')} Activités récentes</h3><div class="feed">${activityFeed(10)}</div></div>
+  </div>
+  <div class="card mt"><h3>${ic('team')} Équipe <span class="muted" style="font-weight:500">(${team.length})</span><span class="sub"><button class="linkbtn" style="margin:0" data-act="nav" data-view="team">Voir l’équipe →</button></span></h3>
+    <div class="grid g2">${team.slice(0,6).map(memberLine).join('') || '<div class="empty">Aucun membre.</div>'}</div></div>`;
+}
+
+const ACT = {
+  create:['plus','c-v','a créé'], complete:['check','c-ok','a terminé'], reopen:['refresh','c-warn','a rouvert'],
+  update:['edit','c-v','a modifié'], move:['move','c-info','a déplacé'], delete:['trash','c-bad','a supprimé'],
+  comment:['msg','c-v','a commenté'], status:['zap','c-info','a changé le statut de'], assign:['user','c-v','a attribué'],
+  rename:['edit','c-v','a renommé'], import:['upload','c-info','a importé une sauvegarde'], seed:['database','c-v','a initialisé le projet'],
+  join:['userPlus','c-ok','a rejoint l’équipe'], revoke:['userX','c-bad','a retiré l’accès de'], restore:['unlock','c-ok','a réactivé l’accès de'],
+  role:['key','c-v','a changé le rôle de'], code:['key','c-v','a créé un code d’invitation'], code_off:['lock','c-warn','a désactivé un code d’invitation'],
+  code_on:['unlock','c-ok','a réactivé un code d’invitation'], code_del:['trash','c-bad','a supprimé un code d’invitation']
+};
+const TASK_ACTIONS = new Set(['create','complete','reopen','update','move','comment','status','assign']);
+function activityLine(a, withAuthor=true){
+  const [icon, cls, verb] = ACT[a.action] || ['info','c-v', a.action];
+  const t = a.task_title ? (TASK_ACTIONS.has(a.action) ? ` <span class="t" data-act="open-title" data-title="${esc(a.task_title)}">« ${esc(a.task_title)} »</span>` : ` <b>${esc(a.task_title)}</b>`) : '';
+  const d = a.details ? ` <span class="muted">— ${esc(a.details)}</span>` : '';
+  return `<div class="feed-item"><div class="feed-ico ${cls}">${ic(icon)}</div><div class="txt">${withAuthor ? `<b>${a.author ? esc(mname(a.author)) : 'Système'}</b> ` : ''}${verb}${t}${d}</div><div class="tm">${ago(a.created_at)}</div></div>`;
+}
+function activityFeed(n){
+  const list = S.activity.slice(0, n);
+  return list.length ? list.map(a => activityLine(a)).join('') : `<div class="empty">Aucune activité pour le moment.</div>`;
+}
+
+/* ---------- Filtres ---------- */
+function applyFilters(list, ignoreCat){
+  const f = S.filters, q = norm(f.q);
+  return list.filter(t =>
+    (!q || norm(t.title + ' ' + (t.description||'') + ' ' + (t.grp||'')).includes(q)) &&
+    (ignoreCat || !f.cat || t.category === f.cat) &&
+    (!f.status || t.status === f.status) &&
+    (!f.priority || t.priority === f.priority) &&
+    (!f.assignee || (f.assignee === 'none' ? !t.assignee : t.assignee === f.assignee)) &&
+    (f.show === 'all' || (f.show === 'done' ? t.status === 'done' : t.status !== 'done'))
+  );
+}
+const filtersActive = () => { const f = S.filters; return !!(f.q || f.cat || f.status || f.priority || f.assignee || f.show !== 'all'); };
+function filterBar(withCat, count){
+  const f = S.filters;
+  const opt = (obj, val, all) => `<option value="">${all}</option>` + Object.entries(obj).map(([k,v]) => `<option value="${k}" ${val===k?'selected':''}>${v}</option>`).join('');
+  const people = S.members.filter(m => m.active || S.tasks.some(t => t.assignee === m.user_id));
+  return `<div class="filters">
+    ${withCat ? `<select class="select" data-filter="cat"><option value="">Toutes catégories</option>${CATEGORIES.map(c=>`<option value="${c.id}" ${f.cat===c.id?'selected':''}>${c.emoji} ${esc(c.name)}</option>`).join('')}</select>` : ''}
+    <select class="select" data-filter="status">${opt(STATUS, f.status, 'Tous statuts')}</select>
+    <select class="select" data-filter="priority">${opt(PRIO, f.priority, 'Toutes priorités')}</select>
+    <select class="select" data-filter="assignee"><option value="">Tous les membres</option><option value="${esc(S.me)}" ${f.assignee===S.me?'selected':''}>Mes tâches</option>${people.filter(m=>m.user_id!==S.me).map(m=>`<option value="${esc(m.user_id)}" ${f.assignee===m.user_id?'selected':''}>${esc(m.display_name)}${m.active?'':' (inactif)'}</option>`).join('')}<option value="none" ${f.assignee==='none'?'selected':''}>Non attribuées</option></select>
+    <div class="seg">${[['all','Toutes'],['remaining','Restantes'],['done','Terminées']].map(([k,l])=>`<button class="${f.show===k?'on':''}" data-act="show" data-show="${k}">${l}</button>`).join('')}</div>
+    <span class="res">${count} tâche${count>1?'s':''}${filtersActive()?` · <button class="linkbtn" style="display:inline;width:auto;margin:0" data-act="reset-filters">Réinitialiser</button>`:''}</span>
+  </div>`;
+}
+
+/* ---------- Ligne de tâche ---------- */
+function taskRow(t, showCat){
+  const done = t.status === 'done', ed = canEdit();
+  const late = t.due_date && !done && t.due_date < todayStr();
+  const nC = S.comments.filter(c => c.task_id === t.id).length;
+  const statusOpts = Object.entries(STATUS).map(([k,v]) => `<option value="${k}" ${t.status===k?'selected':''}>${v}</option>`).join('');
+  const av = t.assignee ? `class="av c${colorIdx(t.assignee)} ${member(t.assignee)&&!member(t.assignee).active?'off':''}"` : 'class="av none"';
+  const avTxt = t.assignee ? esc(initials(mname(t.assignee))) : '?';
+  const avTitle = t.assignee ? 'Attribuée à ' + esc(mname(t.assignee)) : 'Non attribuée';
+  return `<div class="task ${done?'is-done':''} prio-${t.priority}">
+    <button class="check ${done?'on':''}" data-act="toggle" data-id="${t.id}" ${ed?'':'disabled'} title="${done?'Marquer comme à faire':'Marquer comme terminée'}">${ic('check')}</button>
+    <div class="task-main" data-act="open" data-id="${t.id}">
+      <div class="task-title">${esc(t.title)}</div>
+      <div class="task-meta">
+        ${showCat ? `<span class="tag">${esc(CAT[t.category]?.nav || t.category)}${t.grp?' · '+esc(t.grp):''}</span>` : ''}
+        ${t.priority !== 'normal' ? `<span class="prio p-${t.priority}">${ic('flag')}${PRIO[t.priority]}</span>` : ''}
+        ${t.due_date ? `<span class="due ${late?'late':''}">${ic('calendar')}${fmtDate(t.due_date)}${late?' · en retard':''}</span>` : ''}
+        ${nC ? `<span>${ic('msg')}${nC}</span>` : ''}
+        ${t.description ? `<span title="Description">${ic('file')}</span>` : ''}
+        ${done && t.completed_by ? `<span class="done-by">${ic('check')}${esc(mname(t.completed_by))}${t.completed_at?' · '+fmtDate(t.completed_at):''}</span>` : ''}
+      </div>
+    </div>
+    <select class="status-select s-${t.status}" data-change="status" data-id="${t.id}" ${ed?'':'disabled'} title="Statut">${statusOpts}</select>
+    ${ed ? `<button ${av} data-act="assign-menu" data-id="${t.id}" title="${avTitle} — cliquer pour changer">${avTxt}</button>` : `<span ${av.replace('class="','class="ro ')} title="${avTitle}">${avTxt}</span>`}
+    <div class="row-actions">
+      <button class="icon-btn" data-act="open" data-id="${t.id}" title="${ed?'Modifier':'Voir'}">${ic(ed?'edit':'eye')}</button>
+      ${isAdmin() ? `<button class="icon-btn danger" data-act="del" data-id="${t.id}" title="Supprimer">${ic('trash')}</button>` : ''}
+    </div>
+  </div>`;
+}
+
+/* ---------- Vue catégorie ---------- */
+function viewCategory(cid){
+  const c = CAT[cid]; const all = tasksOf(cid); const s = catStats(all);
+  const filtered = applyFilters(all, true);
+  const groups = groupsOf(cid); const ed = canEdit();
+  let body = '';
+  if (groups.length){
+    const ungrouped = filtered.filter(t => !t.grp || !groups.includes(t.grp));
+    const blocks = groups.map(g => {
+      const gAll = all.filter(t => t.grp === g); const gs = catStats(gAll);
+      const list = sortTasks(filtered.filter(t => t.grp === g));
+      if (filtersActive() && !list.length) return '';
+      return `<div class="card group-card">
+        <div class="group-head"><div class="group-badge">${esc(initials(g))}</div><div><h4>${esc(g)}</h4><small>${gs.done} / ${gs.total} étapes terminées</small></div><div class="pc">${gs.pct}%</div></div>
+        ${bar(gs.pct,'sm')}
+        <div class="tasks">${list.map(t => taskRow(t)).join('') || '<div class="empty">Aucune tâche.</div>'}</div>
+        ${ed ? `<button class="add-row" data-act="new" data-cat="${cid}" data-grp="${esc(g)}">${ic('plus')} Ajouter une tâche à ${esc(g)}</button>` : ''}
+      </div>`;
+    }).join('');
+    const extra = ungrouped.length ? `<div class="card group-card"><div class="group-head"><div class="group-badge">${ic('list')}</div><div><h4>AUTRES</h4><small>Tâches sans fiche</small></div></div>
+      <div class="tasks">${sortTasks(ungrouped).map(t => taskRow(t)).join('')}</div></div>` : '';
+    body = (filtersActive() && !filtered.length) ? `<div class="card empty">Aucune tâche ne correspond aux filtres.</div>` : `<div class="groups">${blocks}${extra}</div>`;
+  } else {
+    const list = sortTasks(filtered);
+    body = `<div class="card"><div class="tasks">${list.map(t => taskRow(t)).join('') || `<div class="empty">${filtersActive()?'Aucune tâche ne correspond aux filtres.':'Aucune tâche dans cette catégorie.'}</div>`}</div>
+      ${ed ? `<button class="add-row" data-act="new" data-cat="${cid}">${ic('plus')} Ajouter une tâche</button>` : ''}</div>`;
+  }
+  return `<div class="ph"><div class="pi">${ic(c.icon)}</div>
+    <div class="info"><h2>${c.emoji} ${esc(c.name)}</h2><p>${s.done} / ${s.total} tâches terminées · ${s.total-s.done} restantes${groups.length?` · ${groups.length} fiche${groups.length>1?'s':''}`:''}</p>${bar(s.pct)}</div>
+    ${ed ? `<div class="acts">${groups.length?`<button class="btn btn-ghost btn-sm" data-act="new-group" data-cat="${cid}">${ic('plus')} Nouvelle fiche</button>`:''}<button class="btn btn-primary btn-sm" data-act="new" data-cat="${cid}">${ic('plus')} Ajouter une tâche</button></div>` : ''}</div>
+    ${filterBar(false, filtered.length)}${body}`;
+}
+
+/* ---------- Toutes les tâches ---------- */
+function viewAll(){
+  const filtered = applyFilters(S.tasks, false);
+  let body = '';
+  for (const c of CATEGORIES){
+    const list = sortTasks(filtered.filter(t => t.category === c.id));
+    if (!list.length) continue;
+    body += `<div class="cat-sep" data-act="nav" data-view="${c.id}">${ic(c.icon)} ${esc(c.name)} <span class="muted" style="font-weight:500">(${list.length})</span></div>
+      <div class="card" style="padding:8px">${list.map(t => taskRow(t, true)).join('')}</div>`;
+  }
+  const s = catStats(S.tasks);
+  return `<div class="ph"><div class="pi">${ic('list')}</div><div class="info"><h2>Toutes les tâches</h2><p>${s.done} / ${s.total} terminées · recherche et filtres combinables</p>${bar(s.pct)}</div>
+    ${canEdit() ? `<div class="acts"><button class="btn btn-primary btn-sm" data-act="new">${ic('plus')} Ajouter une tâche</button></div>` : ''}</div>
+    ${filterBar(true, filtered.length)}${body || `<div class="card empty">Aucune tâche ne correspond à votre recherche.</div>`}`;
+}
+
+/* ---------- Équipe ---------- */
+function viewTeam(){
+  const card = m => {
+    const mine = S.tasks.filter(t => t.assignee === m.user_id);
+    const open = mine.filter(t => t.status !== 'done').sort((a,b) => PRIO_RANK[a.priority]-PRIO_RANK[b.priority] || String(a.due_date||'9').localeCompare(String(b.due_date||'9')));
+    const doneBy = S.tasks.filter(t => t.completed_by === m.user_id).sort((a,b) => String(b.completed_at).localeCompare(String(a.completed_at)));
+    const acts = S.activity.filter(a => a.author === m.user_id).slice(0,5);
+    return `<div class="card founder-card">
+      <div class="fh">${avatar(m.user_id,'lg')}<div style="flex:1;min-width:0"><h3>${esc(m.display_name)}${m.user_id===S.me?' <span class="pill c-v">Vous</span>':''}</h3><div style="margin-top:4px">${roleTag(m.role)}</div></div></div>
+      <div class="mini-stats"><div><b>${mine.length}</b><small>Attribuées</small></div><div><b>${open.length}</b><small>À traiter</small></div><div><b style="color:var(--ok)">${doneBy.length}</b><small>Terminées</small></div></div>
+      <button class="btn btn-ghost btn-sm" style="width:100%" data-act="member-filter" data-id="${esc(m.user_id)}">${ic('list')} Voir toutes ses tâches</button>
+      <div class="sub-h">À traiter</div>
+      <div class="tasks">${open.slice(0,6).map(t => taskRow(t, true)).join('') || '<div class="empty">Rien d’attribué en attente.</div>'}${open.length>6?`<div class="hint">+ ${open.length-6} autre(s)</div>`:''}</div>
+      <div class="sub-h">Dernièrement terminées</div>
+      <div class="tasks">${doneBy.slice(0,4).map(t => taskRow(t, true)).join('') || '<div class="empty">Aucune pour l’instant.</div>'}</div>
+      <div class="sub-h">Dernières actions</div>
+      <div class="feed">${acts.length ? acts.map(a => activityLine(a, false)).join('') : '<div class="empty">Aucune action.</div>'}</div>
+    </div>`;
+  };
+  const team = activeMembers();
+  return `<div class="ph"><div class="pi">${ic('team')}</div><div class="info"><h2>Équipe</h2><p>${team.length} membre${team.length>1?'s':''} actif${team.length>1?'s':''} · répartition du travail et dernières actions</p></div>
+    ${isAdmin() && S.mode==='supabase' ? `<div class="acts"><button class="btn btn-primary btn-sm" data-act="nav" data-view="users">${ic('userPlus')} Inviter quelqu’un</button></div>` : ''}</div>
+    <div class="grid g2">${team.map(card).join('')}</div>`;
+}
+
+/* ---------- Utilisateurs & codes (admin) ---------- */
+function viewUsers(){
+  if (S.mode !== 'supabase'){
+    return `<div class="ph"><div class="pi">${ic('key')}</div><div class="info"><h2>Utilisateurs & codes</h2></div></div>
+      <div class="card"><div class="readonly-note">${ic('info')} Les comptes et les codes d’invitation nécessitent Supabase. En mode local, il n’y a ni comptes ni connexion.</div>
+      <button class="btn btn-primary btn-sm" data-act="nav" data-view="settings">${ic('database')} Configurer Supabase</button></div>`;
+  }
+  const members = S.members.slice().sort((a,b) => (b.active - a.active) || ROLE_RANK[a.role]-ROLE_RANK[b.role] || a.display_name.localeCompare(b.display_name));
+  const codes = S.codes.slice().sort((a,b) => (codeStatus(a)[0]==='on' ? 0 : 1) - (codeStatus(b)[0]==='on' ? 0 : 1) || String(b.created_at).localeCompare(String(a.created_at)));
+  const mRow = m => {
+    const self = m.user_id === S.me;
+    return `<div class="urow ${m.active?'':'inactive'}">${avatar(m.user_id)}
+      <div style="min-width:0"><div class="nm">${esc(m.display_name)}${self?' <span class="pill c-v">Vous</span>':''}</div>
+        <div class="sub">${esc(m.email)} · arrivé ${fmtDate(m.created_at)}${m.invite_code?` · code ${esc(m.invite_code)}`:''}</div></div>
+      <span class="st ${m.active?'on':'off'}">${m.active?'Actif':'Accès retiré'}</span>
+      <div class="acts">
+        <select class="select" data-change="role" data-id="${esc(m.user_id)}" ${self||!m.active?'disabled':''} title="${self?'Vous ne pouvez pas changer votre propre rôle':'Rôle'}">${Object.entries(ROLE).map(([k,v])=>`<option value="${k}" ${m.role===k?'selected':''}>${v}</option>`).join('')}</select>
+        <button class="icon-btn" data-act="rename-member" data-id="${esc(m.user_id)}" title="Renommer">${ic('edit')}</button>
+        ${self ? '' : m.active
+          ? `<button class="btn btn-danger btn-sm" data-act="revoke" data-id="${esc(m.user_id)}">${ic('userX')} Retirer l’accès</button>`
+          : `<button class="btn btn-ghost btn-sm" data-act="restore" data-id="${esc(m.user_id)}">${ic('unlock')} Réactiver</button>`}
+      </div></div>`;
+  };
+  const cRow = c => {
+    const [st, stl] = codeStatus(c);
+    const users = S.members.filter(m => m.invite_code === c.code);
+    return `<div class="urow"><div class="feed-ico c-v">${ic('key')}</div>
+      <div style="min-width:0"><div class="nm"><span class="code-chip">${esc(c.code)}</span>${roleTag(c.role)}</div>
+        <div class="sub">${c.label?`<b style="color:var(--text)">${esc(c.label)}</b> · `:''}${c.uses} / ${c.max_uses ?? '∞'} utilisation(s) · ${c.expires_at ? 'expire ' + fmtDateTime(c.expires_at) : 'sans expiration'}${users.length?` · utilisé par ${users.map(u=>esc(u.display_name)).join(', ')}`:''}</div></div>
+      <span class="st ${st}">${stl}</span>
+      <div class="acts">
+        ${st==='on' ? `<button class="icon-btn" data-act="copy-invite" data-code="${esc(c.code)}" title="Copier le message d’invitation">${ic('copy')}</button>` : ''}
+        ${c.revoked ? `<button class="btn btn-ghost btn-sm" data-act="code-on" data-code="${esc(c.code)}">${ic('unlock')} Réactiver</button>`
+                    : `<button class="btn btn-ghost btn-sm" data-act="code-off" data-code="${esc(c.code)}">${ic('lock')} Désactiver</button>`}
+        <button class="icon-btn danger" data-act="code-del" data-code="${esc(c.code)}" title="Supprimer le code">${ic('trash')}</button>
+      </div></div>`;
+  };
+  return `<div class="ph"><div class="pi">${ic('key')}</div><div class="info"><h2>Utilisateurs & codes</h2><p>Invitez votre staff avec un code, choisissez son rôle, retirez un accès en un clic</p></div></div>
+  <div class="grid g2">
+    <div class="card"><h3>${ic('info')} Comment ça marche</h3>
+      <div class="steps">
+        <div class="step"><span class="n">1</span><div><b>Créez un code</b> ci-contre en choisissant le rôle (Staff, Lecture seule ou Administrateur).</div></div>
+        <div class="step"><span class="n">2</span><div><b>Envoyez-le</b> à la personne (bouton « Copier l’invitation »), par Discord par exemple.</div></div>
+        <div class="step"><span class="n">3</span><div>Sur le site, elle clique sur <b>« J’ai un code d’invitation »</b> et crée son compte. Elle apparaît ici.</div></div>
+        <div class="step"><span class="n">4</span><div>Si quelqu’un part : <b>« Retirer l’accès »</b> (effet immédiat) et <b>désactivez</b> le code s’il est encore valable.</div></div>
+      </div>
+      <div class="sub-h">Les rôles</div>
+      ${Object.entries(ROLE).map(([k,v]) => `<div class="kv"><span>${roleTag(k)}</span><b style="font-weight:500;font-size:12.5px;text-align:right;max-width:70%">${ROLE_DESC[k]}</b></div>`).join('')}
+    </div>
+    <div class="card"><h3>${ic('userPlus')} Créer un code d’invitation</h3>
+      <form id="codeForm">
+        <div class="field"><label class="lbl">Pour qui / note</label><input class="input" name="label" maxlength="60" placeholder="Ex. Recrutement modérateurs"></div>
+        <div class="field-row">
+          <div class="field"><label class="lbl">Rôle donné</label><select class="select" name="role"><option value="staff">Staff</option><option value="viewer">Lecture seule</option><option value="admin">Administrateur</option></select></div>
+          <div class="field"><label class="lbl">Utilisations</label><select class="select" name="max"><option value="1">1 personne</option><option value="5">5 personnes</option><option value="10">10 personnes</option><option value="25">25 personnes</option><option value="">Illimité</option></select></div>
+        </div>
+        <div class="field"><label class="lbl">Expiration</label><select class="select" name="exp"><option value="1">24 heures</option><option value="7" selected>7 jours</option><option value="30">30 jours</option><option value="">Jamais</option></select></div>
+        <button class="btn btn-primary btn-sm" type="submit">${ic('key')} Générer le code</button>
+      </form>
+    </div>
+  </div>
+  <div class="card mt"><h3>${ic('team')} Membres <span class="muted" style="font-weight:500">(${S.members.filter(m=>m.active).length} actifs)</span></h3>
+    ${members.map(mRow).join('') || '<div class="empty">Aucun membre.</div>'}</div>
+  <div class="card mt"><h3>${ic('key')} Codes d’invitation <span class="muted" style="font-weight:500">(${S.codes.filter(c=>codeStatus(c)[0]==='on').length} actifs)</span></h3>
+    ${codes.map(cRow).join('') || '<div class="empty">Aucun code. Créez-en un ci-dessus.</div>'}</div>`;
+}
+
+/* ---------- Paramètres ---------- */
+function viewSettings(){
+  const cfg = getCfg(); const sbOk = S.mode === 'supabase'; const me = member(S.me) || {};
+  return `<div class="ph"><div class="pi">${ic('settings')}</div><div class="info"><h2>Paramètres</h2><p>Profil, synchronisation, sauvegardes et exportations</p></div></div>
+  <div class="set-grid">
+    <div class="card"><h3>${ic('user')} Mon profil</h3>
+      <form id="profileForm">
+        ${!sbOk ? `<div class="field"><label class="lbl">Vous êtes (sur cet appareil)</label><select class="select" name="me">${S.members.map(m=>`<option value="${m.user_id}" ${S.me===m.user_id?'selected':''}>${esc(m.display_name)}</option>`).join('')}</select></div>` : ''}
+        <div class="field"><label class="lbl">Pseudo affiché</label><div style="display:flex;gap:10px;align-items:center">${avatar(S.me)}<input class="input" name="name" maxlength="40" value="${esc(me.display_name||'')}" required></div></div>
+        ${sbOk ? `<div class="kv"><span>Email</span><b>${esc(S.user?.email||'')}</b></div><div class="kv"><span>Rôle</span>${roleTag(S.role)}</div>` : ''}
+        <div class="btn-row mt"><button class="btn btn-primary btn-sm" type="submit">${ic('check')} Enregistrer</button>
+          ${sbOk ? `<button type="button" class="btn btn-ghost btn-sm" data-act="change-pass">${ic('key')} Changer mon mot de passe</button><button type="button" class="btn btn-ghost btn-sm" data-act="logout">${ic('logout')} Se déconnecter</button>` : ''}</div>
+      </form>
+    </div>
+
+    <div class="card"><h3>${ic('database')} Synchronisation Supabase
+        <span class="sub"><span class="pill ${sbOk?(S.sync==='error'?'c-bad':'c-ok'):'c-warn'}">${sbOk?(S.sync==='error'?'Erreur':'Connecté'):'Non configuré'}</span></span></h3>
+      ${sbOk ? `<div class="kv"><span>Projet</span><b style="font-size:12px;overflow-wrap:anywhere;text-align:right">${esc(cfg.url)}</b></div>
+        <div class="kv"><span>Temps réel</span><b>${S.channelOk?'Actif':'Inactif'}</b></div>
+        ${S.sync==='error'&&S.syncErr?`<div class="hint" style="color:#fda4af">${esc(S.syncErr)}</div>`:''}
+        <div class="btn-row mt"><button class="btn btn-ghost btn-sm" data-act="resync">${ic('refresh')} Recharger les données</button>
+          <button class="btn btn-danger btn-sm" data-act="forget-cfg">Retirer la configuration de ce navigateur</button></div>`
+      : `<p class="muted" style="font-size:13px;margin-bottom:14px">Sans Supabase : pas de comptes, pas de codes, pas de synchronisation. Les données restent dans ce navigateur.</p>
+        <form id="cfgForm2">
+          <div class="field"><label class="lbl">URL du projet</label><input class="input" name="url" placeholder="https://xxxxxxxx.supabase.co" value="${esc(cfg.url)}" required></div>
+          <div class="field"><label class="lbl">Clé publique (anon / publishable)</label><input class="input" name="key" placeholder="eyJhbGciOi… ou sb_publishable_…" value="${esc(cfg.key)}" required>
+            <div class="hint">${ic('lock')} N’utilisez jamais la clé service_role / secrète.</div></div>
+          <button class="btn btn-primary btn-sm" type="submit">${ic('database')} Enregistrer et se connecter</button>
+        </form>`}
+    </div>
+
+    <div class="card"><h3>${ic('download')} Sauvegarde et exportation</h3>
+      <p class="muted" style="font-size:13px;margin-bottom:14px">Sauvegarde automatique ${sbOk?'dans Supabase à chaque modification':'dans ce navigateur à chaque modification'}.</p>
+      <div class="btn-row">
+        <button class="btn btn-ghost btn-sm" data-act="export-json">${ic('download')} Exporter les tâches (JSON)</button>
+        <button class="btn btn-ghost btn-sm" data-act="export-backup">${ic('database')} Sauvegarde complète</button>
+        ${isAdmin() ? `<button class="btn btn-ghost btn-sm" data-act="import">${ic('upload')} Importer un JSON</button>` : ''}
+        <button class="btn btn-ghost btn-sm" data-act="export-pdf">${ic('file')} Exporter en PDF</button>
+      </div>
+      <div class="hint">La sauvegarde complète contient tâches, commentaires, journal d’activité et liste des membres.${isAdmin()?'':' L’import est réservé aux administrateurs.'}</div>
+    </div>
+
+    ${isAdmin() ? `<div class="card"><h3>${ic('refresh')} Maintenance</h3>
+      <div class="btn-row">
+        <button class="btn btn-ghost btn-sm" data-act="restore-seeds">${ic('refresh')} Restaurer les tâches préremplies manquantes</button>
+        ${!sbOk ? `<button class="btn btn-danger btn-sm" data-act="reset-local">${ic('trash')} Réinitialiser les données locales</button>` : ''}
+      </div>
+      <div class="hint">La restauration ajoute uniquement les tâches d’origine supprimées ; rien n’est écrasé.</div>
+    </div>` : ''}
+  </div>
+  ${isAdmin() || !sbOk ? `<div class="card mt"><h3>${ic('database')} Script SQL d’installation Supabase<span class="sub"><button class="btn btn-ghost btn-sm" data-act="copy-sql">${ic('copy')} Copier</button></span></h3>
+    <p class="muted" style="font-size:13px;margin-bottom:10px">À exécuter une fois dans Supabase → SQL Editor. Le résultat affiché à la fin est votre code fondateur.</p>
+    <textarea class="code" readonly>${esc(SQL_SETUP)}</textarea></div>` : ''}`;
+}
+
+/* =====================================================================
+   MODALES & MENUS
+   ===================================================================== */
+function closeModal(){ const r = $('#modalRoot'); if (r) r.innerHTML = ''; S.editing = null; document.body.style.overflow = ''; }
+function closePop(){ document.querySelectorAll('.pop').forEach(p => p.remove()); }
+
+function ask({ title, message='', buttons=[{label:'OK', value:true, cls:'btn-primary'}], input=null }){
+  return new Promise(resolve => {
+    const root = document.createElement('div'); root.className = 'modal-wrap';
+    root.innerHTML = `<div class="modal sm"><div class="modal-h"><h3>${esc(title)}</h3></div>
+      <div class="modal-b"><div style="font-size:13.5px;color:var(--muted)">${message}</div>
+      ${input ? `<input class="input" style="margin-top:14px" type="${input.type||'text'}" maxlength="${input.max||200}" placeholder="${esc(input.placeholder||'')}" value="${esc(input.value||'')}">` : ''}</div>
+      <div class="modal-f" style="flex-wrap:wrap"><span class="sp"></span>${buttons.map((b,i) => `<button class="btn btn-sm ${b.cls||'btn-ghost'}" data-i="${i}">${esc(b.label)}</button>`).join('')}</div></div>`;
+    const done = v => { root.remove(); resolve(v); };
+    root.addEventListener('click', e => {
+      if (e.target === root) return done(null);
+      const b = e.target.closest('[data-i]'); if (!b) return;
+      const btn = buttons[+b.dataset.i];
+      done(input && btn.value === true ? root.querySelector('input').value : btn.value);
+    });
+    root.addEventListener('keydown', e => { if (e.key === 'Escape') done(null); if (e.key === 'Enter' && input){ e.preventDefault(); done(root.querySelector('input').value); } });
+    document.body.appendChild(root);
+    setTimeout(() => (root.querySelector('input') || root.querySelector('.btn-primary, .btn-danger') || root.querySelector('button')).focus(), 30);
+  });
+}
+const confirmDanger = (title, message, label='Supprimer') => ask({ title, message, buttons:[{label:'Annuler', value:false},{label, value:true, cls:'btn-danger'}] });
+
+function openAssignMenu(el, taskId){
+  closePop();
+  const t = S.tasks.find(x => x.id === taskId); if (!t) return;
+  const pop = document.createElement('div'); pop.className = 'pop';
+  pop.innerHTML = `<div class="ph2">Attribuer à</div>` + activeMembers().map(m =>
+    `<button data-act="assign" data-id="${t.id}" data-user="${esc(m.user_id)}" class="${t.assignee===m.user_id?'sel':''}">${avatar(m.user_id)}<span style="flex:1">${esc(m.display_name)}</span>${t.assignee===m.user_id?ic('check'):''}</button>`).join('') +
+    `<button data-act="assign" data-id="${t.id}" data-user="" class="${!t.assignee?'sel':''}"><span class="av none">?</span><span style="flex:1">Personne</span></button>`;
+  document.body.appendChild(pop);
+  const r = el.getBoundingClientRect();
+  const left = Math.max(8, Math.min(r.right - pop.offsetWidth, window.innerWidth - pop.offsetWidth - 8));
+  let top = r.bottom + 6; if (top + pop.offsetHeight > window.innerHeight - 8) top = Math.max(8, r.top - pop.offsetHeight - 6);
+  pop.style.left = (left + window.scrollX) + 'px'; pop.style.top = (top + window.scrollY) + 'px';
+}
+
+function openTask(id, opts={}){
+  const isNew = id === 'new';
+  if (isNew && !canEdit()) return;
+  const t = isNew ? {
+    title:'', description:'', category: opts.cat || (CAT[S.view] ? S.view : 'legal'), grp: opts.grp || '',
+    status:'todo', priority:'normal', assignee:null, due_date:null
+  } : S.tasks.find(x => x.id === id);
+  if (!t) return;
+  const ro = !canEdit(); const dis = ro ? 'disabled' : '';
+  S.editing = isNew ? 'new' : id;
+  document.body.style.overflow = 'hidden';
+  const catOpts = CATEGORIES.map(c => `<option value="${c.id}" ${t.category===c.id?'selected':''}>${c.emoji} ${esc(c.name)}</option>`).join('');
+  const sel = (obj, v) => Object.entries(obj).map(([k,l]) => `<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('');
+  const people = activeMembers(); const cur = t.assignee && !people.some(m => m.user_id === t.assignee) ? member(t.assignee) : null;
+  $('#modalRoot').innerHTML = `<div class="modal-wrap" data-act="modal-bg">
+    <form class="modal" id="taskForm" autocomplete="off">
+      <div class="modal-h">${ic(isNew?'plus':ro?'eye':'edit')}<h3>${isNew?'Nouvelle tâche':'Détails de la tâche'}</h3><button type="button" class="icon-btn" data-act="close-modal">${ic('x')}</button></div>
+      <div class="modal-b">
+        ${ro ? `<div class="readonly-note">${ic('eye')} Lecture seule : vous pouvez consulter la tâche et ajouter des commentaires.</div>` : ''}
+        <input class="input title-input" name="title" placeholder="Nom de la tâche" maxlength="300" value="${esc(t.title)}" required ${dis}>
+        <div class="field"><label class="lbl">Description</label><textarea class="textarea" name="description" maxlength="5000" placeholder="Détails, liens, notes…" ${dis}>${esc(t.description||'')}</textarea></div>
+        <div class="field-row">
+          <div class="field"><label class="lbl">Catégorie</label><select class="select" name="category" id="fCat" ${dis}>${catOpts}</select></div>
+          <div class="field"><label class="lbl">Fiche / faction</label><input class="input" name="grp" id="fGrp" list="grpList" placeholder="Aucune" value="${esc(t.grp||'')}" ${dis}><datalist id="grpList"></datalist></div>
+          <div class="field"><label class="lbl">Statut</label><select class="select" name="status" ${dis}>${sel(STATUS, t.status)}</select></div>
+          <div class="field"><label class="lbl">Priorité</label><select class="select" name="priority" ${dis}>${sel(PRIO, t.priority)}</select></div>
+          <div class="field"><label class="lbl">Attribuée à</label><select class="select" name="assignee" ${dis}><option value="">Personne</option>${people.map(m=>`<option value="${esc(m.user_id)}" ${t.assignee===m.user_id?'selected':''}>${esc(m.display_name)}</option>`).join('')}${cur?`<option value="${esc(cur.user_id)}" selected>${esc(cur.display_name)} (inactif)</option>`:''}</select></div>
+          <div class="field"><label class="lbl">Date limite</label><input class="input" type="date" name="due_date" value="${esc(t.due_date||'')}" ${dis}></div>
+        </div>
+        ${isNew ? '' : `<div class="meta-line" id="metaLine"></div><div class="comments"><h3 style="font-size:14px;display:flex;gap:8px;align-items:center;margin-bottom:6px">${ic('msg')} Commentaires</h3><div id="commentList"></div>
+          <div class="comment-new">${avatar(S.me)}<textarea class="textarea" id="commentInput" placeholder="Écrire un commentaire… (Ctrl+Entrée pour envoyer)" maxlength="5000"></textarea><button type="button" class="btn btn-primary btn-sm" data-act="add-comment">Envoyer</button></div></div>`}
+      </div>
+      <div class="modal-f">
+        ${!isNew && isAdmin() ? `<button type="button" class="btn btn-danger btn-sm" data-act="del" data-id="${t.id}">${ic('trash')} Supprimer</button>` : ''}
+        <span class="sp"></span>
+        <button type="button" class="btn btn-ghost btn-sm" data-act="close-modal">${ro?'Fermer':'Annuler'}</button>
+        ${ro ? '' : `<button type="submit" class="btn btn-primary btn-sm">${ic('check')} ${isNew?'Créer la tâche':'Enregistrer'}</button>`}
+      </div>
+    </form></div>`;
+  const fillGroups = () => { $('#grpList').innerHTML = groupsOf($('#fCat').value).map(g => `<option value="${esc(g)}">`).join(''); };
+  fillGroups(); $('#fCat').addEventListener('change', () => { $('#fGrp').value = ''; fillGroups(); });
+  if (!isNew) refreshModalLive();
+  if (isNew) setTimeout(() => $('#taskForm [name=title]')?.focus(), 40);
+}
+function refreshModalLive(){
+  const t = S.tasks.find(x => x.id === S.editing); if (!t) return;
+  const ml = $('#metaLine'); if (!ml) return;
+  ml.innerHTML = `<span>${ic('clock')} Créée le ${fmtDateTime(t.created_at)}</span>` +
+    (t.updated_by ? `<span>${ic('edit')} Modifiée ${ago(t.updated_at)} par ${esc(mname(t.updated_by))}</span>` : '') +
+    (t.status==='done' ? `<span style="color:var(--ok)">${ic('checkCircle')} Terminée${t.completed_by?` par ${esc(mname(t.completed_by))}`:''}${t.completed_at?` le ${fmtDateTime(t.completed_at)}`:''}</span>` : '');
+  const list = S.comments.filter(c => c.task_id === t.id).sort((a,b) => String(a.created_at).localeCompare(String(b.created_at)));
+  $('#commentList').innerHTML = list.length ? list.map(c => `<div class="comment">${avatar(c.author)}<div class="cb"><div class="ch"><b>${esc(mname(c.author))}</b><span class="tm">${ago(c.created_at)}</span>
+      ${c.author===S.me||isAdmin()?`<button type="button" class="icon-btn danger" data-act="del-comment" data-id="${c.id}" title="Supprimer">${ic('trash')}</button>`:''}</div><p>${esc(c.body)}</p></div></div>`).join('')
+    : `<div class="empty" style="padding:14px">Aucun commentaire.</div>`;
+}
+
+async function submitTask(form){
+  if (!canEdit()) return;
+  const fd = new FormData(form);
+  const data = {
+    title: String(fd.get('title')||'').trim(),
+    description: String(fd.get('description')||'').trim(),
+    category: fd.get('category'),
+    grp: String(fd.get('grp')||'').trim().toUpperCase() || null,
+    status: fd.get('status'), priority: fd.get('priority'),
+    assignee: fd.get('assignee') || null,
+    due_date: fd.get('due_date') || null
+  };
+  if (!data.title) return toast('Le nom de la tâche est obligatoire.', 'err');
+  const id = S.editing;
+  try {
+    if (id === 'new'){
+      const pos = Math.max(-1, ...tasksOf(data.category).map(t => t.position ?? 0)) + 1;
+      const now = nowISO();
+      const row = { id:uid(), seed_key:null, ...data, position:pos,
+        completed_by: data.status==='done' ? S.me : null, completed_at: data.status==='done' ? now : null,
+        created_at:now, updated_at:now, updated_by:S.me };
+      closeModal(); await createTask(row);
+      logActivity('create', row.title, CAT[row.category].name + (row.grp ? ' · ' + row.grp : ''));
+      toast('Tâche créée.', 'ok');
+    } else {
+      const t = S.tasks.find(x => x.id === id); if (!t){ closeModal(); return; }
+      const before = { ...t };
+      const patch = { ...data, ...(data.status !== t.status ? statusPatch(t, data.status) : {}) };
+      const changed = Object.keys(data).some(k => (before[k] ?? null) !== (data[k] ?? null));
+      closeModal(); if (!changed) return;
+      await patchTask(id, patch);
+      if (before.category !== data.category) logActivity('move', data.title, `${CAT[before.category]?.name} → ${CAT[data.category]?.name}`);
+      if (before.status !== data.status){
+        if (data.status === 'done') logActivity('complete', data.title, CAT[data.category]?.name);
+        else if (before.status === 'done') logActivity('reopen', data.title);
+        else logActivity('status', data.title, STATUS[data.status]);
+      }
+      if ((before.assignee ?? null) !== data.assignee) logActivity('assign', data.title, data.assignee ? 'à ' + mname(data.assignee) : 'retirée');
+      const other = ['title','description','priority','due_date','grp'].some(k => (before[k] ?? null) !== (data[k] ?? null));
+      if (other && before.category === data.category) logActivity('update', data.title, before.title !== data.title ? `ancien nom : « ${before.title} »` : '');
+      toast('Modifications enregistrées.', 'ok');
+    }
+  } catch(_){}
+}
+
+function showCodeModal(c){
+  const msg = inviteMessage(c);
+  const root = document.createElement('div'); root.className = 'modal-wrap';
+  root.innerHTML = `<div class="modal sm"><div class="modal-h">${ic('key')}<h3>Code créé</h3><button class="icon-btn" data-x>${ic('x')}</button></div>
+    <div class="modal-b"><div style="font-size:13px;color:var(--muted)">Rôle : ${roleTag(c.role)} · ${c.max_uses ? c.max_uses + ' utilisation(s)' : 'illimité'} · ${c.expires_at ? 'expire le ' + fmtDateTime(c.expires_at) : 'sans expiration'}</div>
+      <div class="big-code">${esc(c.code)}</div>
+      <label class="lbl">Message à envoyer</label><textarea class="textarea" readonly style="min-height:120px;font-size:12.5px">${esc(msg)}</textarea></div>
+    <div class="modal-f"><span class="sp"></span><button class="btn btn-ghost btn-sm" data-c1>${ic('copy')} Copier le code</button><button class="btn btn-primary btn-sm" data-c2>${ic('copy')} Copier l’invitation</button></div></div>`;
+  root.addEventListener('click', e => {
+    if (e.target === root || e.target.closest('[data-x]')) root.remove();
+    if (e.target.closest('[data-c1]')) copyText(c.code, 'Code copié.');
+    if (e.target.closest('[data-c2]')) copyText(msg, 'Invitation copiée.');
+  });
+  document.body.appendChild(root);
+}
+const inviteMessage = c => `🌙 Invitation — Tableau de bord LUNÉVIA RP\n\n1. Ouvre : ${siteUrl()}\n2. Clique sur « J’ai un code d’invitation »\n3. Entre ce code : ${c.code}\n\nRôle : ${ROLE[c.role]}${c.expires_at ? '\nValable jusqu’au ' + fmtDateTime(c.expires_at) : ''}`;
+
+/* =====================================================================
+   IMPORT / EXPORT
+   ===================================================================== */
+function stamp(){ const d = new Date(); return `${todayStr()}_${String(d.getHours()).padStart(2,'0')}h${String(d.getMinutes()).padStart(2,'0')}`; }
+function exportTasks(){
+  download(`lunevia-rp-taches_${stamp()}.json`, JSON.stringify({ app:'LUNEVIA_RP', type:'tasks', version:2, exported_at:nowISO(), tasks:S.tasks }, null, 2));
+  toast('Export JSON téléchargé.', 'ok');
+}
+function exportBackup(){
+  download(`lunevia-rp-sauvegarde-complete_${stamp()}.json`, JSON.stringify({ app:'LUNEVIA_RP', type:'backup', version:2, exported_at:nowISO(),
+    members:S.members.map(m => ({ user_id:m.user_id, display_name:m.display_name, role:m.role, active:m.active })), tasks:S.tasks, comments:S.comments, activity:S.activity }, null, 2));
+  toast('Sauvegarde complète téléchargée.', 'ok');
+}
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const personOk = v => (typeof v === 'string' && (S.mode === 'supabase' ? UUID_RE.test(v) : !!v)) ? v : null;
+function cleanTask(t){
+  const now = nowISO();
+  const valid = (v, obj, d) => Object.prototype.hasOwnProperty.call(obj, v) ? v : d;
+  return {
+    id: UUID_RE.test(t.id) ? t.id : uid(), seed_key: t.seed_key ? String(t.seed_key) : null,
+    category: CAT[t.category] ? t.category : 'legal', grp: t.grp ? String(t.grp).slice(0,80) : null,
+    title: String(t.title || 'Sans titre').slice(0,300), description: String(t.description || '').slice(0,5000),
+    status: valid(t.status, STATUS, 'todo'), priority: valid(t.priority, PRIO, 'normal'),
+    assignee: member(t.assignee) ? t.assignee : null,
+    due_date: /^\d{4}-\d{2}-\d{2}$/.test(t.due_date || '') ? t.due_date : null,
+    position: Number.isFinite(+t.position) ? +t.position : 0,
+    completed_by: personOk(t.completed_by), completed_at: t.completed_at || null,
+    created_at: t.created_at || now, updated_at: t.updated_at || now, updated_by: personOk(t.updated_by)
+  };
+}
+function cleanComment(c){ return { id: UUID_RE.test(c.id) ? c.id : uid(), task_id:c.task_id, author: S.mode === 'supabase' ? S.me : (personOk(c.author) || S.me), body:String(c.body||'').slice(0,5000), created_at:c.created_at||nowISO() }; }
+
+async function importFile(file){
+  if (!isAdmin()) return toast('L’import est réservé aux administrateurs.', 'err');
+  let data;
+  try { data = JSON.parse(await file.text()); } catch(_){ return toast('Fichier JSON invalide.', 'err'); }
+  if (!data || !Array.isArray(data.tasks)) return toast('Ce fichier ne contient pas de tâches Lunévia RP.', 'err');
+  const mode = await ask({ title:'Importer une sauvegarde',
+    message:`Le fichier contient <b>${data.tasks.length}</b> tâche(s)${Array.isArray(data.comments)?` et <b>${data.comments.length}</b> commentaire(s)`:''}.<br><br><b>Fusionner</b> : ajoute et met à jour sans rien supprimer.<br><b>Remplacer</b> : supprime toutes les tâches actuelles puis importe le fichier.<br><br><span style="font-size:12px">Les membres ne sont pas importés (les comptes se créent avec les codes).</span>`,
+    buttons:[{label:'Annuler', value:null},{label:'Fusionner', value:'merge', cls:'btn-primary'},{label:'Remplacer tout', value:'replace', cls:'btn-danger'}] });
+  if (!mode) return;
+  let tasks = data.tasks.map(cleanTask);
+  let rawComments = Array.isArray(data.comments) ? data.comments : [];
+  if (mode === 'merge'){
+    const bySeed = Object.fromEntries(S.tasks.filter(t => t.seed_key).map(t => [t.seed_key, t.id]));
+    const idMap = {};
+    tasks.forEach(t => { if (t.seed_key && bySeed[t.seed_key] && bySeed[t.seed_key] !== t.id){ idMap[t.id] = bySeed[t.seed_key]; t.id = bySeed[t.seed_key]; } });
+    rawComments = rawComments.map(c => idMap[c.task_id] ? { ...c, task_id:idMap[c.task_id] } : c);
+  }
+  const seenSeed = new Set(), seenId = new Set();
+  tasks = tasks.filter(t => { if (seenId.has(t.id)) return false; seenId.add(t.id); if (t.seed_key){ if (seenSeed.has(t.seed_key)) return false; seenSeed.add(t.seed_key); } return true; });
+  const taskIds = new Set(tasks.map(t => t.id).concat(mode === 'merge' ? S.tasks.map(t => t.id) : []));
+  const comments = rawComments.map(cleanComment).filter(c => c.body && taskIds.has(c.task_id));
+  try {
+    if (S.mode === 'supabase'){
+      setSync('saving');
+      if (mode === 'replace'){
+        const del = await S.sb.from('tasks').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+        if (del.error) throw del.error;
+      }
+      for (let i = 0; i < tasks.length; i += 400){ const r = await S.sb.from('tasks').upsert(tasks.slice(i, i+400), { onConflict:'id' }); if (r.error) throw r.error; }
+      for (let i = 0; i < comments.length; i += 400){ const r = await S.sb.from('comments').upsert(comments.slice(i, i+400), { onConflict:'id' }); if (r.error) throw r.error; }
+      await loadAll(); setSync(S.channelOk ? 'live' : 'connecting');
+    } else {
+      if (mode === 'replace'){ S.tasks = tasks; S.comments = comments; }
+      else {
+        tasks.forEach(t => { const i = S.tasks.findIndex(x => x.id === t.id); if (i >= 0) S.tasks[i] = t; else S.tasks.push(t); });
+        comments.forEach(c => { if (!S.comments.some(x => x.id === c.id)) S.comments.push(c); });
+      }
+      persistLocal();
+    }
+    logActivity('import', '', `${tasks.length} tâche(s) — ${mode === 'replace' ? 'remplacement' : 'fusion'}`);
+    render(); toast('Import terminé.', 'ok');
+  } catch(err){
+    setSync('error', err.message); toast('Échec de l’import : ' + err.message, 'err');
+    try { await loadAll(); render(); } catch(_){}
+  }
+}
+
+function exportPDF(){
+  const all = catStats(S.tasks);
+  const rows = list => sortTasks(list).map(t => `<tr><td>${t.status==='done'?'☑':'☐'}</td><td class="${t.status==='done'?'done':''}">${esc(t.title)}${t.description?`<br><small style="color:#666">${esc(t.description)}</small>`:''}</td>
+    <td>${STATUS[t.status]}</td><td>${PRIO[t.priority]}</td><td>${t.assignee?esc(mname(t.assignee)):'—'}</td><td>${t.due_date?fmtDate(t.due_date):'—'}</td><td>${t.completed_by?esc(mname(t.completed_by)):'—'}</td></tr>`).join('');
+  const table = list => `<table><thead><tr><th style="width:18px"></th><th>Tâche</th><th>Statut</th><th>Priorité</th><th>Attribuée</th><th>Échéance</th><th>Terminée par</th></tr></thead><tbody>${rows(list)}</tbody></table>`;
+  let body = '';
+  for (const c of CATEGORIES){
+    const list = tasksOf(c.id); const s = catStats(list);
+    body += `<h2>${c.emoji} ${esc(c.name)} — ${s.pct}% (${s.done}/${s.total})</h2>`;
+    const groups = groupsOf(c.id);
+    if (groups.length){
+      groups.forEach(g => { const gl = list.filter(t => t.grp === g); const gs = catStats(gl); body += `<h3>${esc(g)} — ${gs.pct}%</h3>${table(gl)}`; });
+      const other = list.filter(t => !t.grp || !groups.includes(t.grp)); if (other.length) body += `<h3>Autres</h3>${table(other)}`;
+    } else body += table(list);
+  }
+  $('#print').innerHTML = `<h1>LUNÉVIA RP — Rapport de développement</h1>
+    <div style="color:#555">Généré le ${new Date().toLocaleString('fr-FR')} par ${esc(mname(S.me))} · Équipe : ${activeMembers().map(m=>esc(m.display_name)).join(', ')}</div>
+    <div class="sum"><div><b>${all.pct}%</b> progression globale</div><div><b>${all.done}</b> terminées</div><div><b>${all.total-all.done}</b> restantes</div>
+    <div><b>${S.tasks.filter(t=>t.status==='doing').length}</b> en cours</div><div><b>${S.tasks.filter(t=>t.priority==='urgent'&&t.status!=='done').length}</b> urgentes</div></div>${body}`;
+  toast('Choisissez « Enregistrer au format PDF » dans la fenêtre d’impression.');
+  setTimeout(() => window.print(), 300);
+}
+
+/* =====================================================================
+   ÉVÉNEMENTS
+   ===================================================================== */
+function navigate(view){
+  S.view = view;
+  if (view !== 'all') S.filters.cat = '';
+  $('#sidebar').classList.remove('open'); $('#overlay').classList.remove('show');
+  closePop(); window.scrollTo(0, 0); render();
+}
+const showSqlModal = () => {
+  const root = document.createElement('div'); root.className = 'modal-wrap';
+  root.innerHTML = `<div class="modal"><div class="modal-h">${ic('database')}<h3>Script SQL d’installation</h3><button class="icon-btn" data-x>${ic('x')}</button></div>
+    <div class="modal-b"><p class="muted" style="font-size:13px;margin-bottom:10px">Supabase → SQL Editor → New query → collez → Run. Le résultat affiché en bas est votre code fondateur.</p><textarea class="code" readonly>${esc(SQL_SETUP)}</textarea></div>
+    <div class="modal-f"><span class="sp"></span><button class="btn btn-primary btn-sm" data-copy>${ic('copy')} Copier</button></div></div>`;
+  root.addEventListener('click', ev => {
+    if (ev.target === root || ev.target.closest('[data-x]')) root.remove();
+    if (ev.target.closest('[data-copy]')) copyText(SQL_SETUP, 'Script SQL copié.');
+  });
+  document.body.appendChild(root);
+};
+
+document.addEventListener('click', async e => {
+  if (!e.target.closest('.pop') && !e.target.closest('[data-act=assign-menu]')) closePop();
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act, id = el.dataset.id;
+  if (a === 'modal-bg'){ if (e.target === el) closeModal(); return; }
+  switch (a){
+    case 'nav': navigate(el.dataset.view); break;
+    case 'open-menu': $('#sidebar').classList.add('open'); $('#overlay').classList.add('show'); break;
+    case 'close-menu': $('#sidebar').classList.remove('open'); $('#overlay').classList.remove('show'); break;
+    case 'toggle': { const t = S.tasks.find(x => x.id === id); if (t) setStatus(id, t.status === 'done' ? 'todo' : 'done'); break; }
+    case 'open': openTask(id); break;
+    case 'open-title': { const t = S.tasks.find(x => x.title === el.dataset.title); if (t) openTask(t.id); else toast('Cette tâche n’existe plus.'); break; }
+    case 'new': openTask('new', { cat: el.dataset.cat, grp: el.dataset.grp }); break;
+    case 'close-modal': closeModal(); break;
+    case 'del': {
+      if (!isAdmin()) return;
+      const t = S.tasks.find(x => x.id === id); if (!t) return;
+      if (await confirmDanger('Supprimer la tâche', `La tâche <b>« ${esc(t.title)} »</b> et ses commentaires seront définitivement supprimés.`)){
+        closeModal(); try { await removeTask(id); logActivity('delete', t.title, CAT[t.category]?.name); toast('Tâche supprimée.', 'ok'); } catch(_){}
+      }
+      break;
+    }
+    case 'assign-menu': if (document.querySelector('.pop')) closePop(); else openAssignMenu(el, id); break;
+    case 'assign': {
+      closePop(); const t = S.tasks.find(x => x.id === id); if (!t) return;
+      const next = el.dataset.user || null; if ((t.assignee || null) === next) return;
+      try { await patchTask(id, { assignee:next }); logActivity('assign', t.title, next ? 'à ' + mname(next) : 'retirée'); } catch(_){}
+      break;
+    }
+    case 'add-comment': {
+      const inp = $('#commentInput'); const body = inp.value.trim(); if (!body) return;
+      const t = S.tasks.find(x => x.id === S.editing); inp.value = '';
+      try { await addComment(S.editing, body); logActivity('comment', t?.title || '', body.length > 60 ? body.slice(0,60) + '…' : body); } catch(_){}
+      break;
+    }
+    case 'del-comment': if (await confirmDanger('Supprimer le commentaire', 'Ce commentaire sera définitivement supprimé.')) removeComment(id).catch(()=>{}); break;
+    case 'show': S.filters.show = el.dataset.show; render(); break;
+    case 'reset-filters': S.filters = { q:'', cat:'', status:'', priority:'', assignee:'', show:'all' }; $('#searchInput').value = ''; render(); break;
+    case 'quick-filter':
+      S.filters = { q:'', cat:'', status: el.dataset.status || '', priority: el.dataset.priority || '', assignee:'', show: el.dataset.show || (el.dataset.priority ? 'remaining' : 'all') };
+      $('#searchInput').value = ''; navigate('all'); break;
+    case 'member-filter': S.filters = { q:'', cat:'', status:'', priority:'', assignee:id, show:'all' }; $('#searchInput').value = ''; navigate('all'); break;
+    case 'new-group': {
+      const name = await ask({ title:'Nouvelle fiche', message:`Nom de la nouvelle fiche dans « ${esc(CAT[el.dataset.cat].name)} » (ex. nom de faction).`, input:{ placeholder:'NOM DE LA FICHE', max:80 }, buttons:[{label:'Annuler', value:null},{label:'Créer', value:true, cls:'btn-primary'}] });
+      if (name && name.trim()) openTask('new', { cat: el.dataset.cat, grp: name.trim().toUpperCase() });
+      break;
+    }
+    /* --- Utilisateurs & codes --- */
+    case 'rename-member': {
+      const m = member(id); if (!m || !(isAdmin() || id === S.me)) return;
+      const n = await ask({ title:'Renommer', message:'Nouveau pseudo affiché :', input:{ value:m.display_name, max:40 }, buttons:[{label:'Annuler', value:null},{label:'Enregistrer', value:true, cls:'btn-primary'}] });
+      if (!n || !n.trim() || n.trim() === m.display_name) return;
+      const old = m.display_name;
+      try { await updateMember(id, { display_name:n.trim().slice(0,40) }); logActivity('rename', old, `→ ${n.trim()}`); toast('Membre renommé.', 'ok'); } catch(_){}
+      break;
+    }
+    case 'revoke': {
+      const m = member(id); if (!m || id === S.me) return;
+      const c = m.invite_code && S.codes.find(x => x.code === m.invite_code && codeStatus(x)[0] === 'on');
+      const choice = await ask({ title:'Retirer l’accès',
+        message:`<b>${esc(m.display_name)}</b> ne pourra plus ouvrir le tableau de bord, <b>immédiatement</b>. Son historique est conservé et vous pourrez le réactiver plus tard.${c ? `<br><br>Le code qu’il a utilisé (<b>${esc(c.code)}</b>) est encore actif : d’autres personnes pourraient s’en servir.` : ''}`,
+        buttons:[{label:'Annuler', value:null}, ...(c ? [{label:'Retirer + désactiver son code', value:'both', cls:'btn-danger'}] : []), {label:'Retirer l’accès', value:'one', cls:'btn-danger'}] });
+      if (!choice) return;
+      try {
+        await updateMember(id, { active:false });
+        if (choice === 'both'){ await updateCode(c.code, { revoked:true }); logActivity('code_off', c.label || '', ''); }
+        logActivity('revoke', m.display_name, ''); toast('Accès retiré.', 'ok');
+      } catch(_){}
+      break;
+    }
+    case 'restore': {
+      const m = member(id); if (!m) return;
+      try { await updateMember(id, { active:true }); logActivity('restore', m.display_name, ''); toast('Accès réactivé.', 'ok'); } catch(_){}
+      break;
+    }
+    case 'copy-invite': { const c = S.codes.find(x => x.code === el.dataset.code); if (c) copyText(inviteMessage(c), 'Invitation copiée — envoyez-la sur Discord.'); break; }
+    case 'code-off': try { const c = S.codes.find(x => x.code === el.dataset.code); await updateCode(el.dataset.code, { revoked:true }); logActivity('code_off', c?.label || '', ''); toast('Code désactivé : il ne fonctionne plus.', 'ok'); } catch(_){} break;
+    case 'code-on': try { const c = S.codes.find(x => x.code === el.dataset.code); await updateCode(el.dataset.code, { revoked:false }); logActivity('code_on', c?.label || '', ''); toast('Code réactivé.', 'ok'); } catch(_){} break;
+    case 'code-del': {
+      const c = S.codes.find(x => x.code === el.dataset.code); if (!c) return;
+      if (await confirmDanger('Supprimer le code', `Le code <b>${esc(c.code)}</b> sera supprimé. Les personnes qui l’ont déjà utilisé <b>gardent</b> leur accès (retirez-le dans « Membres » si besoin).`)){
+        try { await deleteCode(c.code); logActivity('code_del', c.label || '', ''); toast('Code supprimé.', 'ok'); } catch(_){}
+      }
+      break;
+    }
+    /* --- Export / import --- */
+    case 'export-json': exportTasks(); break;
+    case 'export-backup': exportBackup(); break;
+    case 'import': $('#importFile').click(); break;
+    case 'export-pdf': exportPDF(); break;
+    case 'copy-sql': copyText(SQL_SETUP, 'Script SQL copié.'); break;
+    case 'show-sql': showSqlModal(); break;
+    /* --- Accès --- */
+    case 'gate-tab': showGate('login', '', { tab: el.dataset.tab }); break;
+    case 'go-local': startLocal(); break;
+    case 'edit-cfg': showGate('setup'); break;
+    case 'reload': location.reload(); break;
+    case 'logout': if (S.sb) await S.sb.auth.signOut().catch(()=>{}); teardown(); showGate('login'); break;
+    case 'forget-cfg':
+      if (await confirmDanger('Retirer la configuration', 'Ce navigateur oubliera l’URL et la clé Supabase et vous serez déconnecté. Les données restent intactes dans Supabase.', 'Retirer')){
+        if (S.sb) await S.sb.auth.signOut().catch(()=>{});
+        localStorage.removeItem(LS.cfg); localStorage.removeItem(LS.mode); location.reload();
+      }
+      break;
+    case 'resync': try { await refresh(); subscribe(); toast('Données rechargées.', 'ok'); } catch(err){ toast(err.message, 'err'); } break;
+    case 'restore-seeds': {
+      if (!isAdmin()) return;
+      if (S.mode === 'supabase'){ try { await seedRemote(false); render(); toast('Tâches préremplies restaurées.', 'ok'); } catch(err){ toast(err.message, 'err'); } }
+      else {
+        const have = new Set(S.tasks.map(t => t.seed_key).filter(Boolean));
+        const missing = buildSeeds().filter(s => !have.has(s.seed_key));
+        S.tasks.push(...missing); persistLocal(); logActivity('seed', '', `${missing.length} tâche(s) d’origine restaurée(s)`); render();
+        toast(missing.length ? `${missing.length} tâche(s) restaurée(s).` : 'Aucune tâche manquante.', 'ok');
+      }
+      break;
+    }
+    case 'reset-local':
+      if (await confirmDanger('Réinitialiser les données locales', 'Toutes les tâches, commentaires et activités de ce navigateur seront effacés et remplacés par les tâches d’origine. Exportez une sauvegarde avant si besoin.', 'Réinitialiser')){
+        localStorage.removeItem(LS.data); startLocal(); toast('Données réinitialisées.', 'ok');
+      }
+      break;
+    case 'change-pass': {
+      const p = await ask({ title:'Changer mon mot de passe', message:'Nouveau mot de passe (8 caractères minimum).', input:{ type:'password', placeholder:'Nouveau mot de passe' }, buttons:[{label:'Annuler', value:null},{label:'Modifier', value:true, cls:'btn-primary'}] });
+      if (!p) return; if (p.length < 8) return toast('Mot de passe trop court (8 caractères minimum).', 'err');
+      const { error } = await S.sb.auth.updateUser({ password:p });
+      toast(error ? 'Erreur : ' + error.message : 'Mot de passe modifié.', error ? 'err' : 'ok');
+      break;
+    }
+  }
+});
+
+document.addEventListener('change', async e => {
+  const el = e.target;
+  if (el.dataset.change === 'status'){ setStatus(el.dataset.id, el.value); return; }
+  if (el.dataset.change === 'role'){
+    const m = member(el.dataset.id); if (!m || m.role === el.value) return;
+    const old = m.role;
+    try { await updateMember(m.user_id, { role:el.value }); logActivity('role', m.display_name, `${ROLE[old]} → ${ROLE[el.value]}`); toast('Rôle modifié.', 'ok'); } catch(_){}
+    return;
+  }
+  if (el.dataset.filter){ S.filters[el.dataset.filter] = el.value; render(); return; }
+  if (el.id === 'importFile' && el.files[0]){ importFile(el.files[0]); el.value = ''; }
+});
+
+document.addEventListener('submit', async e => {
+  const f = e.target; e.preventDefault();
+  const btn = f.querySelector('button[type=submit]');
+  const busy = (on, label) => { if (!btn) return; btn.disabled = on; if (label) btn.innerHTML = label; };
+  if (f.id === 'taskForm') return submitTask(f);
+  if (f.id === 'cfgForm' || f.id === 'cfgForm2'){
+    const url = f.url.value.trim().replace(/\/+$/,''), key = f.key.value.trim();
+    const err = validateCfg(url, key);
+    if (err){ if (f.id === 'cfgForm') showGate('setup', err); else toast(err, 'err'); return; }
+    localStorage.setItem(LS.cfg, JSON.stringify({ url, key })); localStorage.removeItem(LS.mode);
+    location.reload(); return;
+  }
+  if (f.id === 'loginForm'){
+    busy(true, 'Connexion…');
+    const { data, error } = await S.sb.auth.signInWithPassword({ email:f.email.value.trim(), password:f.password.value });
+    if (error){
+      const m = /confirm/i.test(error.message) ? 'Email pas encore confirmé : cliquez sur le lien reçu par email, puis reconnectez-vous.'
+        : /invalid/i.test(error.message) ? 'Email ou mot de passe incorrect.' : error.message;
+      return showGate('login', m);
+    }
+    return afterLogin(data.user);
+  }
+  if (f.id === 'signupForm'){
+    const code = f.code.value.trim().toUpperCase(), name = f.name.value.trim(), email = f.email.value.trim(), password = f.password.value;
+    if (password.length < 8) return showGate('login', 'Le mot de passe doit faire au moins 8 caractères.', { tab:'signup' });
+    busy(true, 'Vérification du code…');
+    const chk = await S.sb.rpc('invite_is_valid', { p_code:code });
+    if (chk.error) return showGate('login', isSetupError(chk.error.message) ? 'La base n’est pas installée (script SQL manquant).' : chk.error.message, { tab:'signup' });
+    if (!chk.data) return showGate('login', 'Ce code est invalide, expiré, désactivé ou déjà utilisé.', { tab:'signup' });
+    busy(true, 'Création du compte…');
+    const { data, error } = await S.sb.auth.signUp({ email, password, options:{ data:{ display_name:name }, emailRedirectTo: siteUrl().startsWith('http') ? siteUrl() : undefined } });
+    if (error){
+      const m = /registered|exists/i.test(error.message) ? 'Un compte existe déjà avec cet email : connectez-vous, puis entrez votre code.'
+        : /signup.*disabled|not allowed/i.test(error.message) ? 'Les inscriptions sont désactivées dans Supabase (Authentication → Sign In / Providers → « Allow new users to sign up »).'
+        : error.message;
+      return showGate('login', m, { tab:'signup' });
+    }
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0)
+      return showGate('login', 'Un compte existe déjà avec cet email : connectez-vous, puis entrez votre code.', { tab:'login' });
+    if (data.session){
+      const r = await S.sb.rpc('redeem_invite', { p_code:code, p_name:name });
+      if (r.error) return showGate('denied', r.error.message);
+      return afterLogin(data.user, true);
+    }
+    setPending({ code, name, email });
+    return showGate('login', 'Compte créé ! Ouvrez l’email de confirmation reçu, cliquez sur le lien, puis connectez-vous ici. Votre code sera appliqué automatiquement.', { tab:'login', tone:'ok' });
+  }
+  if (f.id === 'redeemForm'){
+    busy(true, 'Vérification…');
+    const r = await S.sb.rpc('redeem_invite', { p_code:f.code.value.trim().toUpperCase(), p_name:f.name.value.trim() });
+    if (r.error) return showGate('denied', r.error.message);
+    return afterLogin(S.user, true);
+  }
+  if (f.id === 'profileForm'){
+    if (f.me){ S.me = f.me.value; localStorage.setItem(LS.me, S.me); }
+    const n = f.name.value.trim().slice(0,40); const m = member(S.me);
+    if (!n) return toast('Le pseudo ne peut pas être vide.', 'err');
+    try {
+      if (m && n !== m.display_name){ const old = m.display_name; await updateMember(S.me, { display_name:n }); logActivity('rename', old, `→ ${n}`); }
+      $('#view').dataset.v = ''; render(); toast('Profil enregistré.', 'ok');
+    } catch(_){}
+    return;
+  }
+  if (f.id === 'codeForm'){
+    if (!isAdmin() || S.mode !== 'supabase') return;
+    const days = f.exp.value ? +f.exp.value : null;
+    const row = { code:genCode(), label:f.label.value.trim().slice(0,60), role:f.role.value,
+      max_uses: f.max.value ? +f.max.value : null, uses:0,
+      expires_at: days ? new Date(Date.now() + days*86400000).toISOString() : null,
+      revoked:false, created_by:S.me, created_at:nowISO() };
+    busy(true);
+    try { await createCode(row); logActivity('code', row.label || ROLE[row.role], ROLE[row.role]); f.reset(); showCodeModal(row); } catch(_){}
+    busy(false);
+  }
+});
+
+let searchT = 0;
+$('#searchInput').addEventListener('input', e => {
+  clearTimeout(searchT);
+  searchT = setTimeout(() => {
+    S.filters.q = e.target.value.trim();
+    if (S.filters.q && ['dashboard','settings','team','users'].includes(S.view)) S.view = 'all';
+    render();
+  }, 120);
+});
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k'){ e.preventDefault(); $('#searchInput').focus(); }
+  if (e.key === 'Escape'){ closePop(); if (S.editing) closeModal(); }
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target.id === 'commentInput'){ e.preventDefault(); $('[data-act=add-comment]').click(); }
+});
+window.addEventListener('resize', closePop);
+
+/* Resynchronisation : retour sur l'onglet, reconnexion, et vérification régulière des droits */
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.mode === 'supabase' && S.user) refresh().catch(()=>{}); });
+window.addEventListener('online', () => { if (S.mode === 'supabase' && S.user){ refresh().catch(()=>{}); subscribe(); } });
+window.addEventListener('offline', () => { if (S.mode === 'supabase') setSync('error', 'Hors ligne : les modifications ne peuvent pas être synchronisées.'); });
+setInterval(async () => {
+  if (S.mode !== 'supabase' || !S.user || $('#app').hidden) return;
+  const r = await S.sb.rpc('my_role'); if (r.error) return;
+  if (!r.data) return lostAccess();
+  if (r.data !== S.role) refresh().catch(()=>{});
+}, 45000);
+setInterval(() => { if (!S.editing && !$('#app').hidden && ['dashboard','team'].includes(S.view)) render(); }, 60000);
+
+/* =====================================================================
+   DÉMARRAGE
+   ===================================================================== */
+(async function boot(){
+  const cfg = getCfg();
+  if (cfg.url && cfg.key){
+    const problem = validateCfg(cfg.url, cfg.key);
+    if (problem){ localStorage.removeItem(LS.cfg); return showGate('setup', problem); }
+    if (!window.supabase || !window.supabase.createClient) return showGate('nolib');
+    try { await initSupabase(cfg); } catch(err){ showGate('error', err.message || String(err)); }
+  } else if (localStorage.getItem(LS.mode) === 'local'){
+    startLocal();
+  } else {
+    showGate('setup');
+  }
+})();
+</script>
+</body>
+</html>
